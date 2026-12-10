@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tri de Colis">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0b0f1a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box;background:#0b0f1a}[hidden]{display:none!important}</style>
+</head><body>
+<title>Tri de Colis</title>
+<meta name="claude:search" content="Application de tri de colis en français : on tape les premières lettres d'une ville sur un clavier AZERTY et la bonne Box s'allume. Quatre cartons Pont-à-Mousson, Custines, Lunéville, Ludres, avec paramètres pour gérer les villes.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* une colonne plein écran : cartons / saisie / propositions / EFFACER / clavier */
+:root{color-scheme:dark;--bg:#0b0f1a;--card:#171d2e;--ink:#f1f4ff;--muted:#a3adca;--line:#2e3752;--navy:#1d2744;
+--orange:#ff8a2a;--orange-bg:#47260c;--orange-ink:#ffc490;--green:#15803d;--green-bg:#0e3220;--green-ink:#6ee79a;--red:#c8372d;--blue:#3b63e8;--key:#4a5270;--key2:#2c3350;
+--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+#app{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:8px;
+padding-block:6px 44px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:center;justify-content:space-between;background:var(--navy);color:#fff;border-radius:16px;padding:6px 8px 6px 14px;flex:none}
+h1{font-size:19px;margin:0}
+.gear{width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center}
+#boxes{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
+.box{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:8px 10px;min-height:78px;min-width:0;text-align:left;position:relative}
+.box b{display:block;font-size:15px;white-space:nowrap}
+.box .num{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
+.box small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.box.match{border-color:var(--orange);background:var(--orange-bg)}
+.box.match .num,.box.match small{color:var(--orange-ink)}
+.box.ok{border-color:var(--green);background:var(--green);color:#fff}
+.box.ok .num,.box.ok small{color:#fff}
+.box.ok::after{content:"✓";position:absolute;right:8px;top:4px;font-size:22px;font-weight:900}
+#field{flex:none;display:flex;align-items:center;background:var(--card);border:2px solid #5b6890;border-radius:14px;height:56px;padding:0 6px 0 14px;overflow:hidden}
+#typed{flex:1;min-width:0;white-space:pre;overflow:hidden;font-size:24px;font-weight:700;text-transform:uppercase;display:flex;align-items:center;justify-content:flex-start}
+#typed.hint{font-size:16px;font-weight:500;text-transform:none;color:var(--muted)}
+.caret{display:inline-block;width:2px;height:28px;background:var(--blue);margin-left:2px;flex:none;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.caret{animation:none}}
+#middle{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sug{display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 10px;margin-bottom:6px;min-height:56px}
+.sug:active{background:var(--orange-bg)}
+.sug .n{flex:1;min-width:0}
+.sug .city{display:block;font-size:17px;font-weight:800;text-transform:uppercase;overflow-wrap:anywhere}
+.sug .cat{display:block;font-size:13px;color:var(--muted)}
+.pill{flex:none;background:#33406a;color:#fff;font-weight:800;font-size:14px;border-radius:9px;padding:7px 9px;white-space:nowrap}
+.note{font-size:13px;font-weight:700;color:var(--orange-ink);margin:2px 2px 6px}
+.empty{text-align:center;color:var(--muted);padding:18px 8px;font-size:15px;line-height:1.5}
+#result{background:var(--green-bg);border:3px solid var(--green);border-radius:18px;color:var(--green-ink);text-align:center;padding:12px;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:4px}
+#result .big{font-size:clamp(44px,15vw,68px);font-weight:900;line-height:1}
+#result .cat{font-size:24px;font-weight:800}
+#result .city{font-size:18px;font-weight:700;text-transform:uppercase;overflow-wrap:anywhere;color:var(--ink)}
+#clear{flex:none;height:60px;border:0;border-radius:14px;background:var(--red);color:#fff;font-size:21px;font-weight:900;letter-spacing:.06em}
+#clear:active{filter:brightness(.8)}
+#kb{flex:none;display:flex;flex-direction:column;gap:8px;margin:0 -12px}
+.row{display:flex;gap:4px;justify-content:center}
+.key{flex:1;min-width:0;height:clamp(50px,7vh,60px);border:0;border-radius:8px;background:var(--key);color:#fff;box-shadow:0 2px 0 #05070d;font-size:26px;font-weight:600;padding:0}
+.key:active{background:var(--blue)}
+.key.wide{flex:2;background:var(--key2);font-size:24px}
+.key.space{flex:5;font-size:17px}
+@media (max-height:800px){.box{min-height:0;padding:4px 10px}.box small{display:none}#clear{height:48px}#field{height:48px}header{padding-block:2px}#app{gap:6px}#kb{gap:7px}}
+/* paramètres */
+#settings{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;
+padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--card);border-bottom:1px solid var(--line)}
+.sh h2{margin:0;font-size:20px}
+.sb{flex:1;overflow-y:auto;padding-block:12px 90px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));width:100%;max-width:520px;margin:0 auto}
+.btn{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:11px;padding:8px 14px;font-weight:700}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.danger{color:#ff8a80;border-color:#ff8a80}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.sec>button{display:flex;justify-content:space-between;width:100%;border:0;background:var(--navy);padding:14px;font-weight:800;font-size:16px;text-align:left}
+.sec .in{padding:10px}
+.city-row{display:flex;gap:6px;align-items:center;border-top:1px solid var(--line);padding:6px 0}
+.city-row .nm{flex:1;min-width:0;border:0;background:none;text-align:left;min-height:44px;font-size:16px;overflow-wrap:anywhere}
+.dup{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;color:var(--orange-ink);background:var(--orange-bg);border-radius:6px;padding:2px 6px}
+.icon{width:44px;height:44px;flex:none;border:1px solid var(--line);border-radius:10px;background:var(--key2);font-size:18px}
+form.edit{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--line);padding:8px 0}
+input[type=text],select{font:16px var(--font);min-height:44px;border:2px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--bg);color:var(--ink);min-width:0;-webkit-user-select:text;user-select:text}
+form.edit input{flex:1 1 100%}form.edit select{flex:1}
+.msg{flex:1 1 100%;font-size:14px;font-weight:700;color:#ff8a80;margin:0}
+.tools{display:grid;gap:8px;margin-top:18px}
+.tools p{margin:0;color:var(--muted);font-size:13px;line-height:1.4}
+textarea{width:100%;height:150px;font:12px ui-monospace,Menlo,monospace;-webkit-user-select:text;user-select:text}
+#toast{position:fixed;z-index:9;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:488px;margin:0 auto;background:#e8ecfa;color:#0b0f1a;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
+#toast button{background:#0b0f1a;border:0;border-radius:8px;min-height:38px;padding:4px 12px;font-weight:800;color:#fff}
+</style>
+
+<div id="app">
+  <header><h1>📦 Tri de Colis</h1>
+    <button class="gear" id="open" aria-label="Paramètres"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7"/><path d="M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.500M4.6 4.6l2.4 2.4M17 17l2.4 2.4M19.400 4.6L17 7M7 17l-2.4 2.4"/></svg></button>
+  </header>
+  <div id="boxes"></div>
+  <div id="field"><div id="typed" aria-live="polite"></div></div>
+  <div id="middle"></div>
+  <button id="clear">EFFACER</button>
+  <div id="kb"></div>
+</div>
+<div id="settings" hidden role="dialog" aria-label="Paramètres">
+  <div class="sh"><h2>Paramètres</h2><button class="btn primary" id="close">Terminé</button></div>
+  <div class="sb" id="sb"></div>
+</div>
+<div id="toast" hidden role="status"></div>
+
+<script>
+const CATS=["Pont-à-Mousson","Custines","Lunéville","Ludres"];
+const DEFAULTS=[
+`Chambley|Blenod les Ponts à Mousson|Bouxieres sous froidemont|Jezainville|Lesmenils|Tremblecourt|Dielouard|Doinevle en haye|Pannes|Gezomcourt|Maidiers|Norroy|Manoncourt en woevre|Pagny sur moselle|Saint baussant|Stbaussant|Vandieres|Waville|Onville|Preny|Thiaucourt|Regnevire|Linney|Limet|Flirey|Mamey|Mimey|Limey`,
+`Marbache|Atton|Belleau|Bey-sur-seille|Bezaumont|Bouxieres-aux-chenes|Bouxieres-au-dames|Nonemy|Champigneulles|Clemery|Eply|Saizerais|Eulmont|Faulx|Thezey-saint-martin|Jeandelaincourt|Lay-saint-remy|Leyr|Dompey|Loisy|Malleloy|Millery|Moivrons|Nomeny|Raucourt|Sivry|Ville-au-val|Villers-les-moivrons|Liverdun`,
+`Azeraille|Baccarat|Badonvillier|Bertrichamps|Benamenil|Bienville-petit|Blamont|Chanteheux|Cirey vezouve|Deuxville|Einville-au-jard|Jolivet|Manoviller|Marainviller|Blamont|Chanteheux|Mehon|Moncel-les-luneville|Jolivet|Baccarat|Azeraille|St-clement|Deux-ville|Benamenils|Bertrichamps|Bienville_la-petite|Badonvillier|Vathimenil`,
+`Fleville-devant-Nancy|Heillecourt|Houdemont|Tarville`].map(s=>s.split("|"));
+const STORE="tri-de-colis-v1";
+const $=id=>document.getElementById(id);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const valid=d=>Array.isArray(d)&&d.length===4&&d.every(a=>Array.isArray(a)&&a.every(x=>typeof x==="string"&&x.trim()));
+
+let data=clone(DEFAULTS), storageOK=true;
+try{const s=localStorage.getItem(STORE); if(s){const d=JSON.parse(s); if(valid(d))data=d;}}catch(e){storageOK=false}
+function save(){try{localStorage.setItem(STORE,JSON.stringify(data));storageOK=true}catch(e){storageOK=false;toast("Sauvegarde impossible sur ce navigateur.")}buildIndex()}
+
+/* ---------- recherche ---------- */
+const plain=s=>s.toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+const compact=s=>plain(s).replace(/ /g,"");
+const canon=s=>plain(s).split(" ").map(w=>w==="st"?"saint":w==="ste"?"sainte":w).join("");
+function variants(name){
+  const w=plain(name).split(" ");
+  const long=w.map(x=>x==="st"?"saint":x==="ste"?"sainte":x);
+  const short=w.map(x=>x==="saint"?"st":x==="sainte"?"ste":x);
+  return [...new Set([w.join(""),long.join(""),short.join("")])];
+}
+let index=[];
+function buildIndex(){
+  index=[];
+  data.forEach((list,box)=>{
+    const seen=new Set();
+    list.forEach(name=>{
+      const c=canon(name); if(seen.has(c))return; seen.add(c);
+      const words=plain(name).split(" ");
+      index.push({name,box,canon:c,keys:variants(name),tails:words.slice(1).map((_,i)=>words.slice(i+1).join(""))});
+    });
+  });
+}
+/* distance entre la saisie et le début du nom, plafonnée à 2 */
+function nearPrefix(q,k){
+  let prev=Array.from({length:k.length+1},(_,i)=>i);
+  for(let i=1;i<=q.length;i++){
+    const cur=[i];
+    for(let j=1;j<=k.length;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(q[i-1]===k[j-1]?0:1));
+    prev=cur;
+  }
+  return Math.min(...prev);
+}
+function search(query){
+  const q=compact(query); if(!q)return {hits:[],approx:false};
+  const hits=[];
+  for(const e of index){
+    let t=null;
+    if(e.keys.includes(q))t=0;
+    else if(e.keys.some(k=>k.startsWith(q)))t=1;
+    else if(q.length>=3&&e.tails.some(k=>k.startsWith(q)))t=2;
+    else if(q.length>=4&&e.keys.some(k=>k[0]===q[0]&&nearPrefix(q,k)<=1))t=3;
+    if(t!==null)hits.push({...e,tier:t});
+  }
+  /* les orthographes proches ne servent que si rien d'autre ne correspond */
+  if(hits.some(h=>h.tier<3))for(let i=hits.length-1;i>=0;i--)if(hits[i].tier===3)hits.splice(i,1);
+  hits.sort((a,b)=>a.tier-b.tier||a.canon.localeCompare(b.canon)||a.box-b.box);
+  return {hits,approx:hits.length>0&&hits[0].tier>1};
+}
+
+/* ---------- écran principal ---------- */
+let query="", chosen=null;
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
+function render(){
+  const {hits,approx}=chosen?{hits:[],approx:false}:search(query);
+  const strong=approx?hits:hits.filter(h=>h.tier<2);
+  $("boxes").replaceChildren(...CATS.map((cat,i)=>{
+    const found=strong.filter(h=>h.box===i);
+    const ok=chosen&&chosen.box===i;
+    const b=el("div","box"+(ok?" ok":found.length?" match":""));
+    b.dataset.box=i+1;
+    b.append(el("span","num","BOX "+(i+1)),el("b",null,cat),
+      el("small",null,ok?chosen.name:found.length?found.map(h=>h.name).join(", "):data[i].slice(0,3).join(", ")+"…"));
+    return b;
+  }));
+  const t=$("typed");
+  t.className=query?"":"hint";
+  t.replaceChildren(document.createTextNode(query),el("span","caret"));
+  if(!query)t.append(document.createTextNode(" Tape le début d'une ville"));
+  const m=$("middle"); m.replaceChildren(); m.scrollTop=0;
+  if(chosen){
+    const r=el("div");r.id="result";
+    r.append(el("div",null,"✓ Destination confirmée"),el("div","big","BOX "+(chosen.box+1)),el("div","cat",CATS[chosen.box]),el("div","city",chosen.name));
+    m.append(r);return;
+  }
+  if(!query){m.append(el("div","empty",storageOK?"Les propositions s'affichent ici.":"Attention : ce navigateur ne permet pas d'enregistrer les modifications."));return}
+  if(!hits.length){m.append(el("div","empty","Aucune ville trouvée. Vérifie les lettres, ou ajoute la ville dans les paramètres (roue dentée)."));return}
+  if(approx)m.append(el("p","note","Aucune ville ne commence ainsi. Correspondances proches, à vérifier :"));
+  const multi=new Set(hits.filter(h=>hits.some(o=>o.canon===h.canon&&o.box!==h.box)).map(h=>h.canon));
+  if(multi.size)m.append(el("p","note","⚠ Ville présente dans plusieurs Box : choisis la bonne."));
+  hits.forEach(h=>{
+    const b=el("button","sug");
+    const n=el("span","n");
+    n.append(el("span","city",h.name),el("span","cat",CATS[h.box]+(multi.has(h.canon)?" · plusieurs Box":"")));
+    b.append(n,el("span","pill","BOX "+(h.box+1)));
+    b.onclick=()=>{chosen={name:h.name,box:h.box};query=h.name;render()};
+    m.append(b);
+  });
+}
+function press(k){
+  if(k==="⌫"){chosen=null;query=query.slice(0,-1)}
+  else{ if(chosen){chosen=null;query=""} if(query.length<40&&!(k===" "&&!query))query+=k }
+  render();
+}
+function clearAll(){query="";chosen=null;render()}
+$("clear").onclick=clearAll;
+["AZERTYUIOP","QSDFGHJKLM","WXCVBN"].forEach((r,i)=>{
+  const row=el("div","row");
+  [...r].forEach(c=>row.append(key(c,c)));
+  if(i===2){row.append(key("⌫","⌫","wide","Retour arrière"))}
+  $("kb").append(row);
+});
+{const row=el("div","row");row.append(key("-","-","wide"),key("espace"," ","space"));$("kb").append(row)}
+function key(label,value,cls,aria){
+  const b=el("button","key"+(cls?" "+cls:""),label);
+  if(aria)b.setAttribute("aria-label",aria);
+  /* réagit dès le contact du doigt */
+  b.addEventListener("pointerdown",e=>{e.preventDefault();press(value)});
+  b.addEventListener("click",e=>{if(e.detail===0)press(value)});
+  return b;
+}
+document.addEventListener("keydown",e=>{
+  if(!$("settings").hidden||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(e.key==="Escape")clearAll();
+  else if(e.key==="Backspace"){e.preventDefault();press("⌫")}
+  else if(e.key.length===1&&/[\p{L}0-9 '\-]/u.test(e.key)){e.preventDefault();press(e.key.toUpperCase())}
+});
+
+/* ---------- paramètres ---------- */
+let openSec=0, editing=null, adding=null, pending=null;
+let toastTimer;
+function toast(text,undo){
+  const t=$("toast");t.replaceChildren(el("span",null,text));
+  if(undo){const b=el("button",null,"Annuler");b.onclick=()=>{undo();t.hidden=true};t.append(b)}
+  t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,undo?7000:3000);
+}
+function mutate(label,fn){
+  const before=clone(data);fn();save();renderSettings();render();
+  toast(label,()=>{data=before;editing=null;save();renderSettings();render()});
+}
+/* renvoie un message de refus ou d'avertissement */
+function check(name,box,skip){
+  const c=canon(name);
+  if(!c)return {block:"Écris le nom de la ville."};
+  const same=data[box].some((n,i)=>canon(n)===c&&!(skip&&skip.box===box&&skip.i===i));
+  if(same)return {block:`« ${name} » existe déjà dans la Box ${box+1}.`};
+  const others=data.map((l,b)=>b!==box&&l.some((n,i)=>canon(n)===c&&!(skip&&skip.box===b&&skip.i===i))?b+1:0).filter(Boolean);
+  if(others.length)return {warn:`« ${name} » existe aussi dans la Box ${others.join(", ")}. Touche encore pour confirmer.`};
+  return {};
+}
+function cityForm(box,i){
+  const isNew=i==null;
+  const f=el("form","edit");
+  const inp=el("input");inp.type="text";inp.value=isNew?"":data[box][i];inp.placeholder="Nom de la ville";inp.maxLength=60;inp.autocomplete="off";inp.setAttribute("autocorrect","off");inp.setAttribute("aria-label","Nom de la ville");inp.id="city-input";
+  f.append(inp);
+  let sel=null;
+  if(!isNew){sel=el("select");sel.setAttribute("aria-label","Box de destination");CATS.forEach((c,b)=>{const o=el("option",null,`Box ${b+1} · ${c}`);o.value=b;sel.append(o)});sel.value=box;f.append(sel)}
+  const ok=el("button","btn primary",isNew?"Ajouter":"Valider");ok.type="submit";
+  const no=el("button","btn","Annuler");no.type="button";no.onclick=()=>{editing=adding=pending=null;renderSettings()};
+  const msg=el("p","msg");
+  f.append(ok,no,msg);
+  f.onsubmit=e=>{
+    e.preventDefault();
+    const name=inp.value.trim().replace(/\s+/g," ");
+    const target=sel?+sel.value:box;
+    /* une ville déjà en double peut être déplacée ou renommée, pas recréée à l'identique */
+    const unchanged=!isNew&&target===box&&canon(name)===canon(data[box][i]);
+    const r=unchanged?{}:check(name,target,isNew?null:{box,i});
+    if(r.block){msg.textContent=r.block;return}
+    if(r.warn&&pending!==target+"|"+name){pending=target+"|"+name;msg.textContent=r.warn;return}
+    editing=adding=pending=null;
+    mutate(isNew?`${name} ajoutée à la Box ${box+1}`:target!==box?`${name} déplacée vers la Box ${target+1}`:`${name} enregistrée`,()=>{
+      if(isNew)data[box].push(name);
+      else if(target===box)data[box][i]=name;
+      else{data[box].splice(i,1);data[target].push(name)}
+    });
+  };
+  return f;
+}
+function renderSettings(){
+  const sb=$("sb"),top=sb.scrollTop;sb.replaceChildren();
+  CATS.forEach((cat,box)=>{
+    const sec=el("div","sec");
+    const head=el("button");head.type="button";head.setAttribute("aria-expanded",openSec===box);
+    head.append(el("span",null,`Box ${box+1} · ${cat} (${data[box].length})`),el("span",null,openSec===box?"▲":"▼"));
+    head.onclick=()=>{openSec=openSec===box?null:box;editing=adding=pending=null;renderSettings()};
+    sec.append(head);
+    if(openSec===box){
+      const inn=el("div","in");
+      if(adding===box)inn.append(cityForm(box));
+      else{const a=el("button","btn primary","+ Ajouter une ville");a.onclick=()=>{adding=box;editing=pending=null;renderSettings();$("city-input").focus()};inn.append(a)}
+      const counts={};data.forEach(l=>l.forEach(n=>counts[canon(n)]=(counts[canon(n)]||0)+1));
+      data[box].map((n,i)=>({n,i})).sort((a,b)=>canon(a.n).localeCompare(canon(b.n))).forEach(({n,i})=>{
+        if(editing&&editing.box===box&&editing.i===i){inn.append(cityForm(box,i));return}
+        const row=el("div","city-row");
+        const nm=el("button","nm",n);if(counts[canon(n)]>1)nm.append(el("span","dup","doublon"));
+        const pen=el("button","icon","✎");pen.setAttribute("aria-label","Modifier ou déplacer "+n);
+        nm.onclick=pen.onclick=()=>{editing={box,i};adding=pending=null;renderSettings()};
+        const del=el("button","icon","✕");del.setAttribute("aria-label","Supprimer "+n);
+        del.onclick=()=>{editing=adding=null;mutate(`${n} supprimée`,()=>data[box].splice(i,1))};
+        row.append(nm,pen,del);inn.append(row);
+      });
+      sec.append(inn);
+    }
+    sb.append(sec);
+  });
+  sb.append(tools());
+  sb.scrollTop=top;
+}
+function tools(){
+  const t=el("div","tools");
+  const out=el("textarea");out.hidden=true;out.readOnly=true;out.setAttribute("aria-label","Contenu de l'export");
+  const btn=(label,fn,cls)=>{const b=el("button","btn"+(cls?" "+cls:""),label);b.type="button";b.onclick=()=>fn(b);t.append(b);return b};
+  t.append(el("p",null,"Les modifications sont enregistrées automatiquement sur ce téléphone."));
+  btn("Exporter la liste (tableur .csv)",()=>{
+    const rows=["Box;Catégorie;Ville"];data.forEach((l,b)=>l.forEach(n=>rows.push([b+1,CATS[b],/[;"]|^[=+\-@]/.test(n)?'"\''+n.replace(/"/g,'""')+'"':n].join(";"))));
+    exportFile("villes-tri-de-colis.csv","﻿"+rows.join("\r\n"),"text/csv",out);
+  });
+  btn("Créer une sauvegarde (.json)",()=>exportFile("sauvegarde-tri-de-colis.json",JSON.stringify({app:"tri-de-colis",version:1,villes:data},null,1),"application/json",out));
+  const file=el("input");file.type="file";file.accept=".json,application/json";file.hidden=true;
+  file.onchange=async()=>{
+    try{
+      const j=JSON.parse(await file.files[0].text());
+      if(!valid(j.villes))throw 0;
+      mutate("Sauvegarde restaurée",()=>data=j.villes);
+    }catch(e){toast("Ce fichier n'est pas une sauvegarde Tri de Colis.")}
+    file.value="";
+  };
+  t.append(file);
+  btn("Restaurer une sauvegarde",()=>file.click());
+  let armed=false;
+  btn("Réinitialiser les villes de départ",b=>{
+    if(!armed){armed=true;b.textContent="Toucher encore pour tout réinitialiser";return}
+    mutate("Villes de départ rétablies",()=>data=clone(DEFAULTS));
+  },"danger");
+  t.append(out);
+  return t;
+}
+let downloads=null;
+if(window.claude&&window.claude.use)window.claude.use("downloads").then(d=>downloads=d).catch(()=>{});
+async function exportFile(filename,text,type,out){
+  const fallback=()=>{out.hidden=false;out.value=text;out.select();toast("Copie le texte affiché en bas.")};
+  try{
+    if(downloads){await downloads.save({filename,data:text});return}
+    if(window.claude)return fallback();
+    const f=new File([text],filename,{type});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}
+    const a=el("a");a.href=URL.createObjectURL(f);a.download=filename;document.body.append(a);a.click();a.remove();
+  }catch(e){if(!e||(e.name!=="AbortError"&&e.code!=="declined"))fallback()}
+}
+$("open").onclick=()=>{clearAll();editing=adding=pending=null;renderSettings();$("settings").hidden=false};
+$("close").onclick=()=>{$("settings").hidden=true;render()};
+
+buildIndex();render();
+</script>
+<script>
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+</script>
+</body></html>
