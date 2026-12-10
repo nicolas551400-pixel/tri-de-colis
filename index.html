@@ -11,7 +11,7 @@
 <style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box;background:#0b0f1a}[hidden]{display:none!important}</style>
 </head><body>
 <title>Tri de Colis</title>
-<meta name="claude:search" content="Application de tri de colis en français : on tape les premières lettres d'une ville sur un clavier AZERTY et la bonne Box s'allume. Quatre cartons Pont-à-Mousson, Custines, Lunéville, Ludres, avec paramètres pour gérer les villes.">
+<meta name="claude:search" content="Application de tri de colis en français : on tape les premières lettres d'une ville sur un clavier AZERTY et la bonne Box s'allume. Onze Box autour d'un convoyeur animé, avec paramètres pour renommer les Box et gérer les villes.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* une colonne plein écran : cartons / saisie / propositions / EFFACER / clavier */
@@ -25,25 +25,35 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 #app{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:8px;
 padding-block:6px 44px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-header{display:flex;align-items:center;justify-content:space-between;background:var(--navy);color:#fff;border-radius:16px;padding:6px 8px 6px 14px;flex:none}
+header{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#243260,#171f3a);border:1px solid var(--line);color:#fff;border-radius:16px;padding:6px 8px 6px 14px;flex:none}
 h1{font-size:19px;margin:0}
 .gear{width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center}
-#boxes{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
-.box{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:8px 10px;min-height:78px;min-width:0;text-align:left;position:relative}
-.box b{display:block;font-size:15px;white-space:nowrap}
-.box .num{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
-.box small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.box.match{border-color:var(--orange);background:var(--orange-bg)}
-.box.match .num,.box.match small{color:var(--orange-ink)}
-.box.ok{border-color:var(--green);background:var(--green);color:#fff}
-.box.ok .num,.box.ok small{color:#fff}
-.box.ok::after{content:"✓";position:absolute;right:8px;top:4px;font-size:22px;font-weight:900}
+#floor{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 6px repeat(2,minmax(0,1fr));gap:5px}
+.box{height:62px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 2px;position:relative;border-radius:11px;border:2px solid var(--line);background:linear-gradient(180deg,#1f2740,#141a2b);box-shadow:inset 0 1px 0 rgba(255,255,255,.07);transition:border-color .12s,background .12s,box-shadow .12s}
+.box .num{font-size:21px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.box .nm{font-size:10px;line-height:1.1;font-weight:700;color:var(--muted);text-align:center;overflow:hidden;overflow-wrap:anywhere;max-height:2.2em;max-width:100%}
+.box.free{border-style:dashed}
+.box.free .num{color:#6b7596}
+.box.match{border-color:var(--orange);background:linear-gradient(180deg,#6a3710,#47260c);box-shadow:0 0 12px rgba(255,138,42,.55)}
+.box.match .num,.box.match .nm{color:#ffe0c2}
+.box.ok{border-color:#6ee79a;background:linear-gradient(180deg,#1fa34f,#127036);box-shadow:0 0 18px rgba(46,213,115,.75);animation:pop .45s ease-out}
+.box.ok .num,.box.ok .nm{color:#fff}
+@keyframes pop{40%{transform:scale(1.1)}}
+.belt{grid-column:1/-1;grid-row:2;position:relative;height:46px;overflow:hidden;border-radius:10px;background:#10141f;border-block:4px solid #6c7794;box-shadow:0 0 0 1px #2a3148,inset 0 7px 10px rgba(0,0,0,.65),inset 0 -7px 10px rgba(0,0,0,.65)}
+.slats,.arrows{position:absolute;top:0;bottom:0;left:0;will-change:transform}
+.slats{right:-24px;background:repeating-linear-gradient(90deg,#1a2031 0 21px,#080a11 21px 23px,#2b3450 23px 24px);animation:slats .6s linear infinite}
+.arrows{right:-64px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='24'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%237fe3ff'/%3E%3Cstop offset='1' stop-color='%232f7bff' stop-opacity='.35'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M8 12L24 2v6h26v8H24v6z' fill='url(%23g)' stroke='%23b9f0ff' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") 0 50%/64px 24px repeat-x;filter:drop-shadow(0 0 5px rgba(70,170,255,.7));animation:arrows 1.6s linear infinite}
+@keyframes slats{to{transform:translateX(-24px)}}
+@keyframes arrows{to{transform:translateX(-64px)}}
+.belt::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,15,26,.85),transparent 12%,transparent 88%,rgba(11,15,26,.85));z-index:1}
+.parcel{position:absolute;z-index:2;top:5px;left:0;width:28px;height:28px;border-radius:5px;background:linear-gradient(135deg,#e7b16d,#b97b37);box-shadow:0 3px 8px rgba(0,0,0,.7),0 0 12px rgba(110,231,154,.8)}
+.parcel::before{content:"";position:absolute;left:11px;top:0;bottom:0;width:6px;background:#f6dfb4}
 #field{flex:none;display:flex;align-items:center;background:var(--card);border:2px solid #5b6890;border-radius:14px;height:56px;padding:0 6px 0 14px;overflow:hidden}
 #typed{flex:1;min-width:0;white-space:pre;overflow:hidden;font-size:24px;font-weight:700;text-transform:uppercase;display:flex;align-items:center;justify-content:flex-start}
 #typed.hint{font-size:16px;font-weight:500;text-transform:none;color:var(--muted)}
 .caret{display:inline-block;width:2px;height:28px;background:var(--blue);margin-left:2px;flex:none;animation:blink 1s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.caret{animation:none}}
+@media (prefers-reduced-motion:reduce){.caret,.slats,.arrows,.box.ok{animation:none}}
 #middle{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .sug{display:flex;width:100%;align-items:center;gap:10px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 10px;margin-bottom:6px;min-height:56px}
 .sug:active{background:var(--orange-bg)}
@@ -53,10 +63,11 @@ h1{font-size:19px;margin:0}
 .pill{flex:none;background:#33406a;color:#fff;font-weight:800;font-size:14px;border-radius:9px;padding:7px 9px;white-space:nowrap}
 .note{font-size:13px;font-weight:700;color:var(--orange-ink);margin:2px 2px 6px}
 .empty{text-align:center;color:var(--muted);padding:18px 8px;font-size:15px;line-height:1.5}
-#result{background:var(--green-bg);border:3px solid var(--green);border-radius:18px;color:var(--green-ink);text-align:center;padding:12px;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:4px}
-#result .big{font-size:clamp(44px,15vw,68px);font-weight:900;line-height:1}
-#result .cat{font-size:24px;font-weight:800}
-#result .city{font-size:18px;font-weight:700;text-transform:uppercase;overflow-wrap:anywhere;color:var(--ink)}
+#result{background:var(--green-bg);border:3px solid var(--green);border-radius:16px;color:var(--green-ink);text-align:center;padding:4px 8px;height:100%;display:flex;flex-direction:column;justify-content:center;gap:2px;line-height:1.15}
+#result .big{font-size:clamp(34px,6.5vh,62px);font-weight:900;line-height:1}
+#result .cat{font-size:clamp(16px,2.4vh,22px);font-weight:800}
+#result .city{font-size:clamp(14px,2vh,18px);font-weight:700;text-transform:uppercase;overflow-wrap:anywhere;color:var(--ink)}
+@media (max-height:760px){#result{flex-direction:row;flex-wrap:wrap;align-content:center;align-items:baseline;column-gap:10px}#result .city{flex-basis:100%}}
 #clear{flex:none;height:60px;border:0;border-radius:14px;background:var(--red);color:#fff;font-size:21px;font-weight:900;letter-spacing:.06em}
 #clear:active{filter:brightness(.8)}
 #kb{flex:none;display:flex;flex-direction:column;gap:8px;margin:0 -12px}
@@ -65,7 +76,8 @@ h1{font-size:19px;margin:0}
 .key:active{background:var(--blue)}
 .key.wide{flex:2;background:var(--key2);font-size:24px}
 .key.space{flex:5;font-size:17px}
-@media (max-height:800px){.box{min-height:0;padding:4px 10px}.box small{display:none}#clear{height:48px}#field{height:48px}header{padding-block:2px}#app{gap:6px}#kb{gap:7px}}
+@media (max-height:800px){.box{height:50px}.box .num{font-size:18px}.box .nm{font-size:9px}.belt{height:34px}.parcel{top:1px;width:24px;height:24px}.parcel::before{left:9px}#clear{height:48px}#field{height:48px}header{padding-block:2px}#app{gap:6px}#kb{gap:7px}}
+@media (max-height:670px){.key{height:46px}.box{height:46px}}
 /* paramètres */
 #settings{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;
 padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -97,7 +109,7 @@ textarea{width:100%;height:150px;font:12px ui-monospace,Menlo,monospace;-webkit-
   <header><h1>📦 Tri de Colis</h1>
     <button class="gear" id="open" aria-label="Paramètres"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7"/><path d="M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.500M4.6 4.6l2.4 2.4M17 17l2.4 2.4M19.400 4.6L17 7M7 17l-2.4 2.4"/></svg></button>
   </header>
-  <div id="boxes"></div>
+  <div id="floor"><div class="belt" aria-label="Convoyeur, sens droite vers gauche"><div class="slats"></div><div class="arrows"></div></div></div>
   <div id="field"><div id="typed" aria-live="polite"></div></div>
   <div id="middle"></div>
   <button id="clear">EFFACER</button>
@@ -110,20 +122,32 @@ textarea{width:100%;height:150px;font:12px ui-monospace,Menlo,monospace;-webkit-
 <div id="toast" hidden role="status"></div>
 
 <script>
-const CATS=["Pont-à-Mousson","Custines","Lunéville","Ludres"];
+const BOXES=11;
+const DEFAULT_NAMES=["Pont-à-Mousson","Custines","Lunéville","Ludres","","","","","Saint Max","Toul","Nancy"];
 const DEFAULTS=[
 `Chambley|Blenod les Ponts à Mousson|Bouxieres sous froidemont|Jezainville|Lesmenils|Tremblecourt|Dielouard|Doinevle en haye|Pannes|Gezomcourt|Maidiers|Norroy|Manoncourt en woevre|Pagny sur moselle|Saint baussant|Stbaussant|Vandieres|Waville|Onville|Preny|Thiaucourt|Regnevire|Linney|Limet|Flirey|Mamey|Mimey|Limey`,
 `Marbache|Atton|Belleau|Bey-sur-seille|Bezaumont|Bouxieres-aux-chenes|Bouxieres-au-dames|Nonemy|Champigneulles|Clemery|Eply|Saizerais|Eulmont|Faulx|Thezey-saint-martin|Jeandelaincourt|Lay-saint-remy|Leyr|Dompey|Loisy|Malleloy|Millery|Moivrons|Nomeny|Raucourt|Sivry|Ville-au-val|Villers-les-moivrons|Liverdun`,
 `Azeraille|Baccarat|Badonvillier|Bertrichamps|Benamenil|Bienville-petit|Blamont|Chanteheux|Cirey vezouve|Deuxville|Einville-au-jard|Jolivet|Manoviller|Marainviller|Blamont|Chanteheux|Mehon|Moncel-les-luneville|Jolivet|Baccarat|Azeraille|St-clement|Deux-ville|Benamenils|Bertrichamps|Bienville_la-petite|Badonvillier|Vathimenil`,
-`Fleville-devant-Nancy|Heillecourt|Houdemont|Tarville`].map(s=>s.split("|"));
-const STORE="tri-de-colis-v1";
+`Fleville-devant-Nancy|Heillecourt|Houdemont|Tarville`,"","","","","","",""].map(s=>s?s.split("|"):[]);
+const STORE="tri-de-colis-v2", OLD_STORE="tri-de-colis-v1";
 const $=id=>document.getElementById(id);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const valid=d=>Array.isArray(d)&&d.length===4&&d.every(a=>Array.isArray(a)&&a.every(x=>typeof x==="string"&&x.trim()));
-
-let data=clone(DEFAULTS), storageOK=true;
-try{const s=localStorage.getItem(STORE); if(s){const d=JSON.parse(s); if(valid(d))data=d;}}catch(e){storageOK=false}
-function save(){try{localStorage.setItem(STORE,JSON.stringify(data));storageOK=true}catch(e){storageOK=false;toast("Sauvegarde impossible sur ce navigateur.")}buildIndex()}
+const validLists=(d,n)=>Array.isArray(d)&&d.length===n&&d.every(a=>Array.isArray(a)&&a.every(x=>typeof x==="string"&&x.trim()));
+/* accepte aussi l'ancien format à 4 Box, sans rien perdre */
+function upgrade(villes,noms){
+  if(validLists(villes,4))return {villes:[...villes,...Array.from({length:BOXES-4},()=>[])],noms:[...DEFAULT_NAMES]};
+  if(validLists(villes,BOXES)&&Array.isArray(noms)&&noms.length===BOXES&&noms.every(x=>typeof x==="string"))return {villes,noms};
+  return null;
+}
+let data=clone(DEFAULTS), names=[...DEFAULT_NAMES], storageOK=true;
+try{
+  const s=localStorage.getItem(STORE), old=localStorage.getItem(OLD_STORE);
+  const j=s?JSON.parse(s):old?{villes:JSON.parse(old)}:null;
+  const u=j&&upgrade(j.villes,j.noms);
+  if(u){data=u.villes;names=u.noms}
+}catch(e){storageOK=false}
+const label=b=>names[b]||"À nommer";
+function save(){try{localStorage.setItem(STORE,JSON.stringify({villes:data,noms:names}));storageOK=true}catch(e){storageOK=false;toast("Sauvegarde impossible sur ce navigateur.")}buildIndex()}
 
 /* ---------- recherche ---------- */
 const plain=s=>s.toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
@@ -140,11 +164,13 @@ function buildIndex(){
   index=[];
   data.forEach((list,box)=>{
     const seen=new Set();
-    list.forEach(name=>{
-      const c=canon(name); if(seen.has(c))return; seen.add(c);
+    const add=(name,isBox)=>{
+      const c=canon(name); if(!c||seen.has(c))return; seen.add(c);
       const words=plain(name).split(" ");
-      index.push({name,box,canon:c,keys:variants(name),tails:words.slice(1).map((_,i)=>words.slice(i+1).join(""))});
-    });
+      index.push({name,box,isBox,canon:c,keys:variants(name),tails:words.slice(1).map((_,i)=>words.slice(i+1).join(""))});
+    };
+    list.forEach(n=>add(n,false));
+    add(names[box],true); /* le nom de la Box se cherche aussi */
   });
 }
 /* distance entre la saisie et le début du nom, plafonnée à 2 */
@@ -177,18 +203,41 @@ function search(query){
 /* ---------- écran principal ---------- */
 let query="", chosen=null;
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
+const tiles=[];
+for(let i=0;i<BOXES;i++){
+  const b=el("div","box");b.dataset.box=i+1;
+  const [row,col]=i<4?[1,i+1]:i<8?[3,i-3]:i<10?[1,i-2]:[3,"6 / 8"];
+  b.style.gridRow=row;b.style.gridColumn=col;
+  b.append(el("span","num",i+1),el("span","nm"));
+  tiles.push(b);$("floor").append(b);
+}
+let parcelFor=null;
+function renderFloor(strong){
+  tiles.forEach((b,i)=>{
+    const ok=!!chosen&&chosen.box===i;
+    b.classList.toggle("ok",ok);
+    b.classList.toggle("match",!ok&&strong.some(h=>h.box===i));
+    b.classList.toggle("free",!names[i]);
+    b.lastChild.textContent=names[i]||"?";
+    b.setAttribute("aria-label",`Box ${i+1} ${label(i)}`);
+  });
+  /* un colis arrive sur le convoyeur jusqu'à la Box confirmée */
+  const belt=document.querySelector(".belt"), key=chosen?chosen.box+"|"+chosen.name:null;
+  if(key===parcelFor)return;
+  parcelFor=key;
+  belt.querySelector(".parcel")?.remove();
+  if(!chosen)return;
+  const t=tiles[chosen.box], p=el("div","parcel");
+  belt.append(p);
+  const x=t.offsetLeft-belt.offsetLeft+t.offsetWidth/2-p.offsetWidth/2;
+  p.style.transform=`translateX(${x}px)`;
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    p.animate([{transform:`translateX(${belt.offsetWidth}px)`},{transform:`translateX(${x}px)`}],{duration:700,easing:"cubic-bezier(.25,.6,.3,1)"});
+}
 function render(){
   const {hits,approx}=chosen?{hits:[],approx:false}:search(query);
   const strong=approx?hits:hits.filter(h=>h.tier<2);
-  $("boxes").replaceChildren(...CATS.map((cat,i)=>{
-    const found=strong.filter(h=>h.box===i);
-    const ok=chosen&&chosen.box===i;
-    const b=el("div","box"+(ok?" ok":found.length?" match":""));
-    b.dataset.box=i+1;
-    b.append(el("span","num","BOX "+(i+1)),el("b",null,cat),
-      el("small",null,ok?chosen.name:found.length?found.map(h=>h.name).join(", "):data[i].slice(0,3).join(", ")+"…"));
-    return b;
-  }));
+  renderFloor(strong);
   const t=$("typed");
   t.className=query?"":"hint";
   t.replaceChildren(document.createTextNode(query),el("span","caret"));
@@ -196,7 +245,8 @@ function render(){
   const m=$("middle"); m.replaceChildren(); m.scrollTop=0;
   if(chosen){
     const r=el("div");r.id="result";
-    r.append(el("div",null,"✓ Destination confirmée"),el("div","big","BOX "+(chosen.box+1)),el("div","cat",CATS[chosen.box]),el("div","city",chosen.name));
+    r.setAttribute("aria-label","Destination confirmée");
+    r.append(el("div","big","✓ BOX "+(chosen.box+1)),el("div","cat",label(chosen.box)),el("div","city",chosen.name));
     m.append(r);return;
   }
   if(!query){m.append(el("div","empty",storageOK?"Les propositions s'affichent ici.":"Attention : ce navigateur ne permet pas d'enregistrer les modifications."));return}
@@ -207,7 +257,7 @@ function render(){
   hits.forEach(h=>{
     const b=el("button","sug");
     const n=el("span","n");
-    n.append(el("span","city",h.name),el("span","cat",CATS[h.box]+(multi.has(h.canon)?" · plusieurs Box":"")));
+    n.append(el("span","city",h.name),el("span","cat",(h.isBox?"Nom de la Box":label(h.box))+(multi.has(h.canon)?" · plusieurs Box":"")));
     b.append(n,el("span","pill","BOX "+(h.box+1)));
     b.onclick=()=>{chosen={name:h.name,box:h.box};query=h.name;render()};
     m.append(b);
@@ -243,16 +293,33 @@ document.addEventListener("keydown",e=>{
 });
 
 /* ---------- paramètres ---------- */
-let openSec=0, editing=null, adding=null, pending=null;
+let openSec=null, editing=null, adding=null, pending=null, renaming=null;
 let toastTimer;
 function toast(text,undo){
   const t=$("toast");t.replaceChildren(el("span",null,text));
   if(undo){const b=el("button",null,"Annuler");b.onclick=()=>{undo();t.hidden=true};t.append(b)}
   t.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.hidden=true,undo?7000:3000);
 }
-function mutate(label,fn){
-  const before=clone(data);fn();save();renderSettings();render();
-  toast(label,()=>{data=before;editing=null;save();renderSettings();render()});
+function mutate(text,fn){
+  const before=clone({data,names});fn();save();renderSettings();render();
+  toast(text,()=>{data=before.data;names=before.names;editing=renaming=null;save();renderSettings();render()});
+}
+function renameForm(box){
+  const f=el("form","edit");
+  const inp=el("input");inp.type="text";inp.id="box-input";inp.value=names[box];inp.maxLength=30;inp.placeholder="Nom de la Box";inp.autocomplete="off";inp.setAttribute("autocorrect","off");inp.setAttribute("aria-label","Nom de la Box");
+  const ok=el("button","btn primary","Enregistrer le nom");ok.type="submit";
+  const no=el("button","btn","Annuler");no.type="button";no.onclick=()=>{renaming=pending=null;renderSettings()};
+  const msg=el("p","msg");
+  f.append(inp,ok,no,msg);
+  f.onsubmit=e=>{
+    e.preventDefault();
+    const name=inp.value.trim().replace(/\s+/g," ");
+    const other=name?names.findIndex((n,b)=>b!==box&&canon(n)===canon(name)):-1;
+    if(other>=0&&pending!=="box|"+name){pending="box|"+name;msg.textContent=`La Box ${other+1} porte déjà ce nom. Touche encore pour confirmer.`;return}
+    renaming=pending=null;
+    mutate(name?`Box ${box+1} renommée : ${name}`:`Box ${box+1} sans nom`,()=>names[box]=name);
+  };
+  return f;
 }
 /* renvoie un message de refus ou d'avertissement */
 function check(name,box,skip){
@@ -270,7 +337,7 @@ function cityForm(box,i){
   const inp=el("input");inp.type="text";inp.value=isNew?"":data[box][i];inp.placeholder="Nom de la ville";inp.maxLength=60;inp.autocomplete="off";inp.setAttribute("autocorrect","off");inp.setAttribute("aria-label","Nom de la ville");inp.id="city-input";
   f.append(inp);
   let sel=null;
-  if(!isNew){sel=el("select");sel.setAttribute("aria-label","Box de destination");CATS.forEach((c,b)=>{const o=el("option",null,`Box ${b+1} · ${c}`);o.value=b;sel.append(o)});sel.value=box;f.append(sel)}
+  if(!isNew){sel=el("select");sel.setAttribute("aria-label","Box de destination");names.forEach((_,b)=>{const o=el("option",null,`Box ${b+1} · ${label(b)}`);o.value=b;sel.append(o)});sel.value=box;f.append(sel)}
   const ok=el("button","btn primary",isNew?"Ajouter":"Valider");ok.type="submit";
   const no=el("button","btn","Annuler");no.type="button";no.onclick=()=>{editing=adding=pending=null;renderSettings()};
   const msg=el("p","msg");
@@ -295,14 +362,16 @@ function cityForm(box,i){
 }
 function renderSettings(){
   const sb=$("sb"),top=sb.scrollTop;sb.replaceChildren();
-  CATS.forEach((cat,box)=>{
+  names.forEach((_,box)=>{
     const sec=el("div","sec");
     const head=el("button");head.type="button";head.setAttribute("aria-expanded",openSec===box);
-    head.append(el("span",null,`Box ${box+1} · ${cat} (${data[box].length})`),el("span",null,openSec===box?"▲":"▼"));
-    head.onclick=()=>{openSec=openSec===box?null:box;editing=adding=pending=null;renderSettings()};
+    head.append(el("span",null,`Box ${box+1} · ${label(box)} (${data[box].length})`),el("span",null,openSec===box?"▲":"▼"));
+    head.onclick=()=>{openSec=openSec===box?null:box;editing=adding=pending=renaming=null;renderSettings()};
     sec.append(head);
     if(openSec===box){
       const inn=el("div","in");
+      if(renaming===box)inn.append(renameForm(box));
+      else{const rn=el("button","btn","✎ Renommer la Box");rn.style.marginRight="8px";rn.style.marginBottom="8px";rn.onclick=()=>{renaming=box;editing=adding=pending=null;renderSettings();$("box-input").focus()};inn.append(rn)}
       if(adding===box)inn.append(cityForm(box));
       else{const a=el("button","btn primary","+ Ajouter une ville");a.onclick=()=>{adding=box;editing=pending=null;renderSettings();$("city-input").focus()};inn.append(a)}
       const counts={};data.forEach(l=>l.forEach(n=>counts[canon(n)]=(counts[canon(n)]||0)+1));
@@ -329,16 +398,17 @@ function tools(){
   const btn=(label,fn,cls)=>{const b=el("button","btn"+(cls?" "+cls:""),label);b.type="button";b.onclick=()=>fn(b);t.append(b);return b};
   t.append(el("p",null,"Les modifications sont enregistrées automatiquement sur ce téléphone."));
   btn("Exporter la liste (tableur .csv)",()=>{
-    const rows=["Box;Catégorie;Ville"];data.forEach((l,b)=>l.forEach(n=>rows.push([b+1,CATS[b],/[;"]|^[=+\-@]/.test(n)?'"\''+n.replace(/"/g,'""')+'"':n].join(";"))));
-    exportFile("villes-tri-de-colis.csv","﻿"+rows.join("\r\n"),"text/csv",out);
+    const cell=v=>/[;"]|^[=+\-@]/.test(v)?'"'+(/^[=+\-@]/.test(v)?"'":"")+v.replace(/"/g,'""')+'"':v;
+    const rows=["Box;Nom de la Box;Ville"];data.forEach((l,b)=>(l.length?l:[""]).forEach(n=>rows.push([b+1,cell(names[b]),cell(n)].join(";"))));
+    exportFile("villes-tri-de-colis.csv","\ufeff"+rows.join("\r\n"),"text/csv",out);
   });
-  btn("Créer une sauvegarde (.json)",()=>exportFile("sauvegarde-tri-de-colis.json",JSON.stringify({app:"tri-de-colis",version:1,villes:data},null,1),"application/json",out));
+  btn("Créer une sauvegarde (.json)",()=>exportFile("sauvegarde-tri-de-colis.json",JSON.stringify({app:"tri-de-colis",version:2,noms:names,villes:data},null,1),"application/json",out));
   const file=el("input");file.type="file";file.accept=".json,application/json";file.hidden=true;
   file.onchange=async()=>{
     try{
       const j=JSON.parse(await file.files[0].text());
-      if(!valid(j.villes))throw 0;
-      mutate("Sauvegarde restaurée",()=>data=j.villes);
+      const u=upgrade(j.villes,j.noms);if(!u)throw 0;
+      mutate("Sauvegarde restaurée",()=>{data=u.villes;names=u.noms});
     }catch(e){toast("Ce fichier n'est pas une sauvegarde Tri de Colis.")}
     file.value="";
   };
@@ -347,7 +417,7 @@ function tools(){
   let armed=false;
   btn("Réinitialiser les villes de départ",b=>{
     if(!armed){armed=true;b.textContent="Toucher encore pour tout réinitialiser";return}
-    mutate("Villes de départ rétablies",()=>data=clone(DEFAULTS));
+    mutate("Villes de départ rétablies",()=>{data=clone(DEFAULTS);names=[...DEFAULT_NAMES]});
   },"danger");
   t.append(out);
   return t;
@@ -364,7 +434,7 @@ async function exportFile(filename,text,type,out){
     const a=el("a");a.href=URL.createObjectURL(f);a.download=filename;document.body.append(a);a.click();a.remove();
   }catch(e){if(!e||(e.name!=="AbortError"&&e.code!=="declined"))fallback()}
 }
-$("open").onclick=()=>{clearAll();editing=adding=pending=null;renderSettings();$("settings").hidden=false};
+$("open").onclick=()=>{clearAll();editing=adding=pending=renaming=null;renderSettings();$("settings").hidden=false};
 $("close").onclick=()=>{$("settings").hidden=true;render()};
 
 buildIndex();render();
