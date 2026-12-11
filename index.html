@@ -104,32 +104,20 @@ textarea{width:100%;height:150px;font:12px ui-monospace,Menlo,monospace;-webkit-
 #toast{position:fixed;z-index:9;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:488px;margin:0 auto;background:#e8ecfa;color:#0b0f1a;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
 #toast button{background:#0b0f1a;border:0;border-radius:8px;min-height:38px;padding:4px 12px;font-weight:800;color:#fff}
 .hbtns{display:flex;gap:8px}
-.scanbtn{height:44px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:800;padding:0 16px;font-size:16px}
-#scan{position:fixed;inset:0;z-index:6;background:var(--bg);display:flex;flex-direction:column;gap:8px;max-width:520px;margin:0 auto;
-padding-top:calc(env(safe-area-inset-top,0px) + 8px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 24px);
-padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-.sbar{display:flex;justify-content:space-between;gap:8px}
-#cam{position:relative;flex:none;height:30vh;border-radius:16px;overflow:hidden;background:#000}
-#cam video{width:100%;height:100%;object-fit:cover}
-#cam .aim{position:absolute;inset:7.5% 4%;border:3px solid rgba(127,227,255,.9);border-radius:12px;box-shadow:0 0 0 200px rgba(0,0,0,.35)}
-#cam.small{height:6px;opacity:.01}
-#sres{flex:1;min-height:0;overflow-y:auto;border-radius:18px;border:3px solid var(--line);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;gap:6px;padding:10px}
-#sres.wait{border-color:var(--orange);background:var(--orange-bg)}
-#sres.done{border-color:#6ee79a;background:linear-gradient(180deg,#17883f,#0f5f2e);color:#fff}
-#sres.flash{animation:pop .45s ease-out}
-#sres .vcity{font-size:clamp(26px,8.5vw,44px);font-weight:900;text-transform:uppercase;overflow-wrap:anywhere;line-height:1.05}
-#sres .vbox{font-size:clamp(52px,19vw,96px);font-weight:900;line-height:1}
-#sres .vname{font-size:26px;font-weight:800}
-#sres .vmsg{font-size:19px;font-weight:700;line-height:1.35}
-#sres .sug{flex:none;color:var(--ink)}
-#sstat{font-size:13px;color:var(--muted);text-align:center;min-height:18px}
-#manual{flex:none;height:56px;font-size:17px}
-@media (prefers-reduced-motion:reduce){#sres.flash{animation:none}}
+.scanbtn{height:44px;border:2px solid var(--line);border-radius:12px;background:var(--key2);color:#fff;font-weight:800;padding:0 12px;font-size:14px;white-space:nowrap}
+.scanbtn[data-state=on]{border-color:#6ee79a;background:#0f4d2a}
+.scanbtn[data-state=wait]{border-color:var(--orange)}
+.scanbtn[data-state=error]{border-color:#ff8a80;color:#ff8a80}
+#video{position:fixed;left:0;bottom:0;width:4px;height:4px;opacity:.01;pointer-events:none}
+#result.old{background:var(--card);border-color:var(--line);border-style:dashed;color:var(--muted)}
+#result.old .city{color:var(--muted)}
+.prev{font-size:13px;font-weight:800}
+.pending{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;border:3px solid var(--orange);border-radius:16px;background:var(--orange-bg);font-weight:800;font-size:18px;padding:6px}
 </style>
 
 <div id="app">
   <header><h1>📦 Tri de Colis</h1>
-<div class="hbtns"><button class="scanbtn" id="scanopen">📷 Scan</button>
+<div class="hbtns"><button class="scanbtn" id="scantoggle" data-state="off">📷 Scan coupé</button>
     <button class="gear" id="open" aria-label="Paramètres"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7"/><path d="M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.500M4.6 4.6l2.4 2.4M17 17l2.4 2.4M19.400 4.6L17 7M7 17l-2.4 2.4"/></svg></button></div>
   </header>
   <div id="floor"><div class="belt" aria-label="Convoyeur, sens droite vers gauche"><div class="slats"></div><div class="arrows"></div></div></div>
@@ -142,13 +130,7 @@ padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(
   <div class="sh"><h2>Paramètres</h2><button class="btn primary" id="close">Terminé</button></div>
   <div class="sb" id="sb"></div>
 </div>
-<div id="scan" hidden role="dialog" aria-label="Scan caméra">
-  <div class="sbar"><button class="btn" id="sclose">✕ Fermer</button><button class="btn" id="shide">Masquer l'aperçu</button></div>
-  <div id="cam"><video id="video" playsinline muted autoplay></video><div class="aim"></div></div>
-  <div id="sres" aria-live="assertive"></div>
-  <div id="sstat"></div>
-  <button class="btn" id="manual">⌨ Recherche manuelle</button>
-</div>
+<video id="video" playsinline muted autoplay aria-hidden="true"></video>
 <div id="toast" hidden role="status"></div>
 
 <script>
@@ -169,6 +151,7 @@ const PANNEAUX={
 6:["Neuves-Maisons","Allain|Bainville sur Madon|Benney|Ceintrey|Chaligny|Chavigny|Diarville|Favieres|Flavigny|Flavigny sur Moselle|Frolois|Haroue|Laloeuf|Maron|Mereville|Messein|Saint Firmin|Xirocourt|Ochey|Pulligny|Pont Saint Vincent|Richardmenil|Voinemont|Vezelise|Xeuilley|Virecourt|Bayon|Colombey les Belles"],
 7:["Briey","Val de Briey|Auboue|Batilly|Bechamps|Hatrize|Homecourt|Mars la Tour|Moutiers|Conflans en Jarnisy|Doncourt|Doncourt les Conflans|Jarny|Joeuf|Labry|Lubey|Puxe|Valleroy|Moineville|Jouaville"],
 8:["Longwy","Cosnes et Romain|Fresnois la Montagne|Gorcy|Herserange|Lexy|Longlaville|Mexy|Mont Saint Martin|Saulnes"],
+12:["Nancy","Vandoeuvre les Nancy"],
 11:["Villerupt","Audun le Roman|Baslieux|Beuveille|Boismont|Chenieres|Bouligny|Crusnes|Cutry|Hussigny-Godbrange|Mercy le Bas|Mercy le Haut|Pierrepont|Piennes|Mancieulles|Serrouville|Thil|Trieux|Tucquegnieux|Tiercelet|Villers la Montagne|Mainville|Rehon|Landres|Joudreville"]
 };
 /* ajoute sans jamais rien supprimer ; une Box renommée autrement n'est pas touchée */
@@ -201,10 +184,14 @@ try{
   const j=s?JSON.parse(s):old?{villes:JSON.parse(old)}:null;
   const u=j&&upgrade(j.villes,j.noms);
   if(u){data=u.villes;names=u.noms;if(!j.panneaux)addSigns(data,names);
-    else if(j.panneaux<2&&names[3]==="Ludres"&&!data[3].includes("Laneuveville devant Nancy"))data[3].push("Laneuveville devant Nancy")}
+    else if(j.panneaux<3){
+      /* ajouts faits après la première lecture des panneaux */
+      for(const [b,box,ville,depuis] of [[3,"Ludres","Laneuveville devant Nancy",2],[11,"Nancy","Vandoeuvre les Nancy",3]])
+        if(j.panneaux<depuis&&names[b]===box&&!data[b].includes(ville))data[b].push(ville);
+    }}
 }catch(e){storageOK=false}
 const label=b=>names[b]||"À nommer";
-function save(){try{localStorage.setItem(STORE,JSON.stringify({villes:data,noms:names,panneaux:2}));storageOK=true}catch(e){storageOK=false;toast("Sauvegarde impossible sur ce navigateur.")}buildIndex()}
+function save(){try{localStorage.setItem(STORE,JSON.stringify({villes:data,noms:names,panneaux:3}));storageOK=true}catch(e){storageOK=false;toast("Sauvegarde impossible sur ce navigateur.")}buildIndex()}
 
 /* ---------- recherche ---------- */
 const plain=s=>s.toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
@@ -258,7 +245,7 @@ function search(query){
 }
 
 /* ---------- écran principal ---------- */
-let query="", chosen=null;
+let query="", chosen=null, scanView=null, scanNote="";
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
 const tiles=[];
 for(let i=0;i<BOXES;i++){
@@ -292,7 +279,7 @@ function renderFloor(strong){
     p.animate([{transform:`translateX(${belt.offsetWidth}px)`},{transform:`translateX(${x}px)`}],{duration:700,easing:"cubic-bezier(.25,.6,.3,1)"});
 }
 function render(){
-  const {hits,approx}=chosen?{hits:[],approx:false}:search(query);
+  const {hits,approx}=chosen?{hits:[],approx:false}:scanView?{hits:(scanView.list||[]).map(c=>({...c,tier:0})),approx:false}:search(query);
   const strong=approx?hits:hits.filter(h=>h.tier<2);
   renderFloor(strong);
   const t=$("typed");
@@ -303,10 +290,12 @@ function render(){
   if(chosen){
     const r=el("div");r.id="result";
     r.setAttribute("aria-label","Destination confirmée");
+    if(chosen.old){r.className="old";r.append(el("div","prev","COLIS PRÉCÉDENT"))}
     r.append(el("div","big","✓ BOX "+(chosen.box+1)),el("div","cat",label(chosen.box)),el("div","city",chosen.name));
     m.append(r);return;
   }
-  if(!query){m.append(el("div","empty",storageOK?"Les propositions s'affichent ici.":"Attention : ce navigateur ne permet pas d'enregistrer les modifications."));return}
+  if(scanView){renderScan(m);return}
+  if(!query){m.append(el("div","empty",storageOK?(scanNote||"Les propositions s'affichent ici."):"Attention : ce navigateur ne permet pas d'enregistrer les modifications."));return}
   if(!hits.length){m.append(el("div","empty","Aucune ville trouvée. Vérifie les lettres, ou ajoute la ville dans les paramètres (roue dentée)."));return}
   if(approx)m.append(el("p","note","Aucune ville ne commence ainsi. Correspondances proches, à vérifier :"));
   const multi=new Set(hits.filter(h=>hits.some(o=>o.canon===h.canon&&o.box!==h.box)).map(h=>h.canon));
@@ -321,11 +310,12 @@ function render(){
   });
 }
 function press(k){
+  scanView=null;
   if(k==="⌫"){chosen=null;query=query.slice(0,-1)}
   else{ if(chosen){chosen=null;query=""} if(query.length<40&&!(k===" "&&!query))query+=k }
   render();
 }
-function clearAll(){query="";chosen=null;render()}
+function clearAll(){query="";chosen=null;scanView=null;render()}
 $("clear").onclick=clearAll;
 ["AZERTYUIOP","QSDFGHJKLM","WXCVBN"].forEach((r,i)=>{
   const row=el("div","row");
@@ -343,7 +333,7 @@ function key(label,value,cls,aria){
   return b;
 }
 document.addEventListener("keydown",e=>{
-  if(!$("settings").hidden||!$("scan").hidden||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(!$("settings").hidden||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==="Escape")clearAll();
   else if(e.key==="Backspace"){e.preventDefault();press("⌫")}
   else if(e.key.length===1&&/[\p{L}0-9 '\-]/u.test(e.key)){e.preventDefault();press(e.key.toUpperCase())}
@@ -550,7 +540,7 @@ function decide(r){
   if(r.sure.length===1&&!r.unknown)return {type:"sure",list:r.sure};
   if(r.sure.length)return {type:"choose",list:r.sure};
   if(r.postal)return {type:"unknown",list:[]};
-  if(r.maybe.length)return {type:"choose",list:r.maybe};
+  if(r.maybe.length)return {type:"choose",list:r.maybe,weak:true};
   return {type:"nothing",list:[]};
 }
 
@@ -561,12 +551,30 @@ const OCR={lib:CDN+"tesseract.js@5.1.1/dist/tesseract.min.js",worker:CDN+"tesser
   core:CDN+"tesseract.js-core@5.1.0",lang:CDN+"@tesseract.js-data/fra@1.0.0/4.0.0_best_int"};
 const OCR_FILES=[OCR.lib,OCR.worker,`${OCR.core}/tesseract-core${SIMD?"-simd":""}-lstm.wasm.js`,OCR.lang+"/fra.traineddata.gz"];
 const ANGLES=[0,-8,8,90,-90,180];
-let engine=null, stream=null, session=0, audio=null, wakeLock=null;
-let lastKey=null, confirmed=null, misses=0, angle=0;
+let engine=null, stream=null, session=0, audio=null;
+let lastKey=null, confirmed=null, misses=0, angle=0, weak=0;
+const wantScan=()=>{try{return localStorage.getItem("tri-scan")!=="off"}catch(e){return true}};
 
-function status(t){$("sstat").textContent=t}
-function show(state,...nodes){const s=$("sres");s.className=state;s.replaceChildren(...nodes)}
-const say=t=>el("div","vmsg",t);
+function badge(state,text){const b=$("scantoggle");b.dataset.state=state;b.textContent=text}
+/* message affiché dans la zone vide de l'écran principal */
+function note(t){scanNote=t;if(!query&&!chosen&&!scanView)render()}
+
+function renderScan(m){
+  if(scanView.type==="pending"){
+    const d=el("div","pending");d.append(el("div",null,scanView.list[0].name.toUpperCase()),el("div",null,"BOX "+(scanView.list[0].box+1)+" · lecture en cours…"));m.append(d);return;
+  }
+  if(scanView.type==="unknown"){
+    const d=el("div","pending");d.append(el("div",null,"VILLE NON RECONNUE"),el("div",null,"Tape-la au clavier."));m.append(d);return;
+  }
+  m.append(el("p","note","Scan à vérifier : touche la bonne destination"));
+  scanView.list.slice(0,4).forEach(c=>{
+    const b=el("button","sug"),n=el("span","n");
+    n.append(el("span","city",c.name),el("span","cat",label(c.box)));
+    b.append(n,el("span","pill","BOX "+(c.box+1)));
+    b.onclick=()=>confirmCity(c);
+    m.append(b);
+  });
+}
 
 async function loadEngine(){
   if(engine)return engine;
@@ -575,25 +583,20 @@ async function loadEngine(){
       const c=await caches.open("ocr-v1");
       for(let i=0;i<OCR_FILES.length;i++){
         if(await c.match(OCR_FILES[i]))continue;
-        status(`Téléchargement du lecteur, une seule fois (${i+1}/${OCR_FILES.length})…`);
+        note(`Téléchargement du lecteur, une seule fois (${i+1}/${OCR_FILES.length})…`);
         await c.add(OCR_FILES[i]);
       }
     }
-    status("Préparation du lecteur…");
+    note("Préparation du lecteur…");
     if(!window.Tesseract)await new Promise((ok,ko)=>{const s=el("script");s.src=OCR.lib;s.onload=ok;s.onerror=()=>{s.remove();ko(new Error("lib"))};document.head.append(s)});
     return window.Tesseract.createWorker("fra",1,{workerPath:"ocr-worker.js",workerBlobURL:false,corePath:OCR.core,langPath:OCR.lang});
   })();
   engine.catch(()=>engine=null);
   return engine;
 }
-/* découpe la zone visée, à l'angle demandé */
+/* image de la caméra à l'angle demandé */
 function grab(video,deg){
-  const vw=video.videoWidth,vh=video.videoHeight,box=$("cam");
-  let sw=vw*.92,sh=vh*.85;
-  if(!box.classList.contains("small")&&box.clientHeight>20){
-    const k=Math.max(box.clientWidth/vw,box.clientHeight/vh);
-    sw=Math.min(vw,box.clientWidth*.92/k);sh=Math.min(vh,box.clientHeight*.85/k);
-  }
+  const vw=video.videoWidth,vh=video.videoHeight,sw=vw*.92,sh=vh*.85;
   const z=Math.min(1.6,1400/Math.max(sw,sh)),w=Math.round(sw*z),h=Math.round(sh*z);
   const c=document.createElement("canvas"),a=deg*Math.PI/180;
   c.width=Math.round(Math.abs(w*Math.cos(a))+Math.abs(h*Math.sin(a)));
@@ -613,100 +616,102 @@ function feedback(){
     navigator.vibrate?.(80);
   }catch(e){}
 }
-function showCity(c,done){
-  show(done?"done flash":"wait",el("div","vcity",c.name),el("div","vbox","BOX "+(c.box+1)),el("div","vname",label(c.box)),say(done?"✓ Confirmé":"Lecture en cours, ne bouge pas…"));
-}
 function confirmCity(c){
-  confirmed=c.box+"|"+c.name;showCity(c,true);feedback();
+  confirmed=c.box+"|"+c.name;
+  scanView=null;chosen={name:c.name,box:c.box,scan:true};query=c.name;
+  render();feedback();
 }
 function handle(d){
-  if(d.type==="nothing"||d.type==="unknown"){
-    misses++;lastKey=null;
-    if(misses<(d.type==="unknown"?3:2))return;
-    /* le colis a quitté le cadre : le prochain pourra sonner, même pour la même ville */
-    const kept=confirmed&&$("sres").classList.contains("done");
+  /* la saisie au clavier est prioritaire sur le scan */
+  if(query&&!chosen){lastKey=null;return}
+  if(d.type==="nothing"){
+    lastKey=null;
+    if(++misses<2)return;
     confirmed=null;
-    if(d.type==="unknown")show("",say("Ville non reconnue"),say("Elle n'est pas dans tes listes. Utilise la recherche manuelle."));
-    else if(!kept&&misses>=4)show("",say("Aucune ville connue trouvée"),say("Cadre l'adresse du destinataire, code postal compris, ou utilise la recherche manuelle."));
+    /* l'étiquette n'est plus là : l'ancien résultat est grisé pour ne pas le prendre pour le colis suivant */
+    if(chosen&&chosen.scan&&!chosen.old){chosen.old=true;render()}
+    if(scanView&&(scanView.type==="pending"||misses>=8)){scanView=null;render()}
     return;
   }
   misses=0;
   const key=d.type+":"+d.list.map(c=>c.box+"|"+c.name).join(",");
   const stable=key===lastKey;lastKey=key;
+  const replace=v=>{chosen=null;query="";scanView=v;render()};
+  if(d.type==="unknown"){
+    if(stable&&scanView?.type!=="unknown"){confirmed=null;replace({type:"unknown"})}
+    return;
+  }
   if(d.type==="sure"){
     const c=d.list[0];
-    if(confirmed===c.box+"|"+c.name){if(!$("sres").classList.contains("done"))showCity(c,true);return}
-    if(stable)confirmCity(c);else showCity(c,false);
+    if(confirmed===c.box+"|"+c.name){if(chosen?.old){chosen.old=false;render()}return}
+    if(stable)confirmCity(c);else replace({type:"pending",list:[c]});
     return;
   }
   if(!stable||d.list.some(c=>confirmed===c.box+"|"+c.name))return;
-  show("wait",say("À vérifier : touche la bonne destination"),...d.list.slice(0,4).map(c=>{
-    const b=el("button","sug"),n=el("span","n");
-    n.append(el("span","city",c.name),el("span","cat",label(c.box)));
-    b.append(n,el("span","pill","BOX "+(c.box+1)));
-    b.onclick=()=>confirmCity(c);
-    return b;
-  }));
+  /* un nom seul, sans code postal, n'efface jamais un résultat affiché */
+  if(d.weak&&chosen&&!chosen.old)return;
+  replace({type:"choose",list:d.list});
 }
 async function scanLoop(id){
   let worker;
   try{worker=await loadEngine()}
-  catch(e){if(id===session){status("");show("",say("Le lecteur n'a pas pu être chargé"),say("Connecte-toi à Internet, ferme puis rouvre le scan. Après le premier chargement, il marche hors ligne."))}return}
+  catch(e){if(id===session){stopCamera();badge("error","📷 Réessayer");note("Le lecteur n'a pas pu être chargé. Connecte-toi à Internet puis touche « Réessayer ».")}return}
   if(id!==session)return;
-  status("Lecteur prêt. Vise l'adresse du destinataire.");
+  badge("on","📷 Scan actif");
+  note("Scan actif : présente l'étiquette devant l'appareil photo, ou tape une ville.");
   const video=$("video");
   while(id===session){
-    if(video.videoWidth&&!document.hidden){
+    let pause=150;
+    if(video.videoWidth&&!document.hidden&&$("settings").hidden){
       try{
         const {data:{text}}=await worker.recognize(grab(video,ANGLES[angle]));
         if(id!==session)return;
         const d=decide(readLabel(text));
-        /* rien de lisible : on essaie un autre angle à l'image suivante */
-        if(d.type==="nothing"||d.type==="unknown")angle=(angle+1)%ANGLES.length;
-        /* un résultat suspendu au toucher reste affiché tant qu'on le lit */
-        if(!($("sres").querySelector(".sug")&&d.type==="nothing"))handle(d);
-      }catch(e){status("Lecture impossible sur cette image.")}
+        /* rien d'exploitable : on essaie un autre angle à l'image suivante */
+        if(d.type==="nothing"||d.type==="unknown"||(d.weak&&++weak%3===0))angle=(angle+1)%ANGLES.length;
+        if($("settings").hidden)handle(d);
+        if(misses>8)pause=500; /* économise la batterie quand rien n'est présenté */
+      }catch(e){}
     }
-    await new Promise(r=>setTimeout(r,120));
+    await new Promise(r=>setTimeout(r,pause));
   }
 }
+function stopCamera(){
+  session++;
+  stream?.getTracks().forEach(t=>t.stop());stream=null;$("video").srcObject=null;
+}
 async function startScan(){
-  const id=++session;
-  lastKey=confirmed=null;misses=angle=0;
-  $("scan").hidden=false;
-  show("",say("Présente l'étiquette devant la caméra"));
-  if(window.claude){status("");show("",say("Le scan caméra marche seulement dans l'appli installée sur ton iPhone."));return}
-  status("Ouverture de la caméra…");
+  stopCamera();
+  const id=session;
+  lastKey=null;misses=angle=0;
+  badge("wait","📷 Démarrage…");
   try{
     const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
     if(id!==session){s.getTracks().forEach(t=>t.stop());return}
     stream=s;$("video").srcObject=s;await $("video").play().catch(()=>{});
   }catch(e){
     if(id!==session)return;
-    status("");show("",say("Caméra non disponible"),say("Autorise la caméra (Réglages › Apps › Safari › Appareil photo), puis rouvre le scan."));return;
+    badge("error","📷 Réessayer");note("Caméra non autorisée. Autorise-la (Réglages › Apps › Safari › Appareil photo), puis touche « Réessayer ».");return;
   }
-  navigator.wakeLock?.request("screen").then(l=>{if(id===session)wakeLock=l;else l.release()}).catch(()=>{});
   scanLoop(id);
 }
-function stopScan(){
-  session++;
-  stream?.getTracks().forEach(t=>t.stop());stream=null;$("video").srcObject=null;
-  wakeLock?.release().catch(()=>{});wakeLock=null;
-  $("scan").hidden=true;
-}
-$("scanopen").onclick=()=>{
-  clearAll();
-  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}
-  startScan();
+function unlockSound(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=="running")audio.resume()}catch(e){}}
+document.addEventListener("pointerdown",unlockSound,true);
+$("scantoggle").onclick=()=>{
+  if(window.claude){toast("Le scan marche seulement dans l'appli installée sur ton iPhone.");return}
+  const state=$("scantoggle").dataset.state;
+  const turnOn=state==="off"||state==="error";
+  try{localStorage.setItem("tri-scan",turnOn?"on":"off")}catch(e){}
+  if(turnOn)startScan();
+  else{stopCamera();badge("off","📷 Scan coupé");scanView=null;note("");render()}
 };
-$("sclose").onclick=$("manual").onclick=stopScan;
-$("shide").onclick=()=>{const s=$("cam").classList.toggle("small");$("shide").textContent=s?"Afficher l'aperçu":"Masquer l'aperçu"};
 /* la caméra se coupe en arrière-plan et repart au retour */
 document.addEventListener("visibilitychange",()=>{
-  if($("scan").hidden)return;
-  if(document.hidden){session++;stream?.getTracks().forEach(t=>t.stop());stream=null}
-  else startScan();
+  if(window.claude)return;
+  if(document.hidden)stopCamera();
+  else if(wantScan())startScan();
 });
+if(!window.claude&&wantScan())setTimeout(startScan,0);
 
 buildIndex();render();
 </script>
