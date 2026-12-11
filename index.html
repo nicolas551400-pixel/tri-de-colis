@@ -26,7 +26,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #app{height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:8px;
 padding-block:6px 44px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#243260,#171f3a);border:1px solid var(--line);color:#fff;border-radius:16px;padding:6px 8px 6px 14px;flex:none}
-h1{font-size:19px;margin:0;white-space:nowrap}h1{font-size:17px}.hbtns{gap:6px;align-items:center}
+h1{font-size:19px;margin:0;white-space:nowrap}h1{font-size:19px;margin:0;white-space:nowrap}@media (max-width:400px){h1{font-size:16px}}
 .gear{width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center}
 #floor{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 6px repeat(2,minmax(0,1fr));gap:5px}
 .box{height:62px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 2px;position:relative;border-radius:11px;border:2px solid var(--line);background:linear-gradient(180deg,#1f2740,#141a2b);box-shadow:inset 0 1px 0 rgba(255,255,255,.07);transition:border-color .12s,background .12s,box-shadow .12s}
@@ -104,11 +104,11 @@ textarea{width:100%;height:150px;font:12px ui-monospace,Menlo,monospace;-webkit-
 #toast{position:fixed;z-index:9;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:488px;margin:0 auto;background:#e8ecfa;color:#0b0f1a;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:14px}
 #toast button{background:#0b0f1a;border:0;border-radius:8px;min-height:38px;padding:4px 12px;font-weight:800;color:#fff}
 .hbtns{display:flex;gap:8px}
-.scanbtn{height:44px;border:2px solid var(--line);border-radius:12px;background:var(--key2);color:#fff;font-weight:800;padding:0 8px;font-size:13px;line-height:1.1}
+.scanbtn{height:44px;border:2px solid var(--line);border-radius:12px;background:var(--key2);color:#fff;font-weight:800;padding:0 12px;font-size:14px;white-space:nowrap}
 .scanbtn[data-state=on]{border-color:#6ee79a;background:#0f4d2a}
 .scanbtn[data-state=wait]{border-color:var(--orange)}
 .scanbtn[data-state=error]{border-color:#ff8a80;color:#ff8a80}
-#video{width:100px;height:68px;object-fit:cover;border-radius:10px;border:2px solid #6ee79a;background:#000;flex:none}
+#video{width:60px;height:44px;object-fit:cover;border-radius:10px;border:2px solid #6ee79a;background:#000;flex:none}
 #result.old{background:var(--card);border-color:var(--line);border-style:dashed;color:var(--muted)}
 #result.old .city{color:var(--muted)}
 .prev{font-size:13px;font-weight:800}
@@ -116,8 +116,8 @@ textarea{width:100%;height:150px;font:12px ui-monospace,Menlo,monospace;-webkit-
 </style>
 
 <div id="app">
-  <header><h1>Tri de Colis</h1>
-<div class="hbtns"><video id="video" playsinline muted autoplay aria-hidden="true" hidden></video><button class="scanbtn" id="scantoggle" data-state="off">Scan coupé</button>
+  <header><h1>📦 Tri de Colis</h1>
+<div class="hbtns"><video id="video" playsinline muted autoplay aria-hidden="true" hidden></video><button class="scanbtn" id="scantoggle" data-state="off">📷 Scan coupé</button>
     <button class="gear" id="open" aria-label="Paramètres"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="7"/><path d="M12 1.5v3.5M12 19v3.5M1.5 12H5M19 12h3.500M4.6 4.6l2.4 2.4M17 17l2.4 2.4M19.400 4.6L17 7M7 17l-2.4 2.4"/></svg></button></div>
   </header>
   <div id="floor"><div class="belt" aria-label="Convoyeur, sens droite vers gauche"><div class="slats"></div><div class="arrows"></div></div></div>
@@ -556,7 +556,7 @@ let engine=null, stream=null, session=0, audio=null;
 let lastKey=null, confirmed=null, misses=0, angle=0, weak=0;
 const wantScan=()=>{try{return localStorage.getItem("tri-scan")!=="off"}catch(e){return true}};
 
-function badge(state,text){$("video").hidden=state!=="on";const b=$("scantoggle");b.dataset.state=state;b.textContent=text.replace("📷 ","")}
+function badge(state,text){$("video").hidden=state!=="on";const b=$("scantoggle");b.dataset.state=state;b.textContent=text}
 /* message affiché dans la zone vide de l'écran principal */
 function note(t){scanNote=t;if(!query&&!chosen&&!scanView)render()}
 
