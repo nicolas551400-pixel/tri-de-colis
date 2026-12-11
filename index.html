@@ -164,7 +164,7 @@ const PANNEAUX={
 1:["Pont-à-Mousson","Maidieres|Norroy les Pont à Mousson|Dieulouard|Domevre en Haye|Gezoncourt|Regnieville|Thiaucourt-Regnieville"],
 2:["Custines","Frouard|Pompey|Lay Saint Christophe"],
 3:["Lunéville","Cirey sur Vezouze"],
-4:["Ludres","Jarville la Malgrange"],
+4:["Ludres","Jarville la Malgrange|Laneuveville devant Nancy"],
 5:["Dombasle","Dombasle sur Meurthe|Serainville|Azelot|Barbonville|Blainville sur l'Eau|Charmois|Coyviller|Damelevieres|Einvaux|Ferrieres|Gerbeviller|Gripport|Velle sur Moselle|Haussonville|Landecourt|Lupcourt|Lenoncourt|Burthecourt aux Chenes|Manoncourt en Vermois|Rosieres aux Salines|Saint Nicolas de Port|Varangeville|Ville en Vermois"],
 6:["Neuves-Maisons","Allain|Bainville sur Madon|Benney|Ceintrey|Chaligny|Chavigny|Diarville|Favieres|Flavigny|Flavigny sur Moselle|Frolois|Haroue|Laloeuf|Maron|Mereville|Messein|Saint Firmin|Xirocourt|Ochey|Pulligny|Pont Saint Vincent|Richardmenil|Voinemont|Vezelise|Xeuilley|Virecourt|Bayon|Colombey les Belles"],
 7:["Briey","Val de Briey|Auboue|Batilly|Bechamps|Hatrize|Homecourt|Mars la Tour|Moutiers|Conflans en Jarnisy|Doncourt|Doncourt les Conflans|Jarny|Joeuf|Labry|Lubey|Puxe|Valleroy|Moineville|Jouaville"],
@@ -200,10 +200,11 @@ try{
   const s=localStorage.getItem(STORE), old=localStorage.getItem(OLD_STORE);
   const j=s?JSON.parse(s):old?{villes:JSON.parse(old)}:null;
   const u=j&&upgrade(j.villes,j.noms);
-  if(u){data=u.villes;names=u.noms;if(!j.panneaux)addSigns(data,names)}
+  if(u){data=u.villes;names=u.noms;if(!j.panneaux)addSigns(data,names);
+    else if(j.panneaux<2&&names[3]==="Ludres"&&!data[3].includes("Laneuveville devant Nancy"))data[3].push("Laneuveville devant Nancy")}
 }catch(e){storageOK=false}
 const label=b=>names[b]||"À nommer";
-function save(){try{localStorage.setItem(STORE,JSON.stringify({villes:data,noms:names,panneaux:1}));storageOK=true}catch(e){storageOK=false;toast("Sauvegarde impossible sur ce navigateur.")}buildIndex()}
+function save(){try{localStorage.setItem(STORE,JSON.stringify({villes:data,noms:names,panneaux:2}));storageOK=true}catch(e){storageOK=false;toast("Sauvegarde impossible sur ce navigateur.")}buildIndex()}
 
 /* ---------- recherche ---------- */
 const plain=s=>s.toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
