@@ -113,6 +113,37 @@ textarea{width:100%;height:150px;font:12px ui-monospace,Menlo,monospace;-webkit-
 #result.old .city{color:var(--muted)}
 .prev{font-size:13px;font-weight:800}
 .pending{height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;border:3px solid var(--orange);border-radius:16px;background:var(--orange-bg);font-weight:800;font-size:18px;padding:6px}
+#video{cursor:pointer}
+/* écran de scan plein écran : cadre de visée, résultat, voix */
+#scanscreen{position:fixed;inset:0;z-index:6;background:var(--bg);display:flex;flex-direction:column;gap:10px;max-width:520px;margin:0 auto;
+padding:calc(env(safe-area-inset-top,0px) + 6px) max(14px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 12px) max(14px,env(safe-area-inset-left,0px))}
+.sbar{flex:none;display:flex;align-items:center;gap:8px;background:linear-gradient(135deg,#243260,#171f3a);border:1px solid var(--line);border-radius:16px;padding:6px 8px;color:#fff}
+.sbar .ttl{flex:1;min-width:0;text-align:center;font-weight:800;font-size:17px;white-space:nowrap}
+.sbtn{width:44px;height:44px;flex:none;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font-size:20px;display:grid;place-items:center;padding:0}
+.schip{height:44px;flex:none;border:2px solid var(--line);border-radius:12px;background:var(--key2);color:#fff;font-weight:800;font-size:14px;padding:0 12px;white-space:nowrap}
+.schip[data-on=true]{border-color:#6ee79a;background:#0f4d2a}
+#cam{flex:1 1 0;min-height:150px;position:relative;overflow:hidden;border-radius:16px;background:#000;border:1px solid var(--line)}
+#sv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#frame{position:absolute;left:5%;right:5%;top:50%;height:34%;transform:translateY(-50%);border:3px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.42);transition:border-color .15s}
+#scanscreen[data-state=pending] #frame{border-color:var(--orange)}
+#scanscreen[data-state=ok] #frame{border-color:#6ee79a}
+#scanscreen[data-state=unknown] #frame{border-color:#ff8a80}
+#camhint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:13px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000;padding:0 12px}
+#sres{flex:none;min-height:176px;max-height:38vh;overflow-y:auto;border-radius:16px;border:3px solid var(--line);background:var(--card);color:var(--muted);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:8px 10px;gap:2px;line-height:1.1}
+#sres.pend{background:var(--orange-bg);border-color:var(--orange);color:var(--orange-ink)}
+#sres.ok{background:var(--green);border-color:#6ee79a;color:#fff}
+#sres.bad{border-color:#ff8a80;color:#ff8a80}
+#sres.old{border-style:dashed}
+#sres .st{font-size:14px;font-weight:800;letter-spacing:.03em}
+#sres .num{font-size:clamp(56px,10vh,88px);font-weight:900;line-height:1}
+#sres .nm{font-size:clamp(22px,3.4vh,30px);font-weight:800;overflow-wrap:anywhere}
+#sres .say{font-size:14px;font-weight:700;margin-top:4px;overflow-wrap:anywhere}
+#sres .sug{color:var(--ink)}
+.sbtns{flex:none;display:flex;gap:8px}
+.sbtns button{flex:1;min-width:0;height:56px;border:2px solid var(--line);border-radius:14px;background:var(--key2);color:#fff;font-weight:800;font-size:16px;padding:0 4px}
+.sbtns button:active{background:var(--blue)}
+#sphoto[data-busy=true]{border-color:var(--orange)}
+#storch[data-on=true]{border-color:#ffd24a;color:#ffd24a}
 </style>
 
 <div id="app">
@@ -129,6 +160,12 @@ textarea{width:100%;height:150px;font:12px ui-monospace,Menlo,monospace;-webkit-
 <div id="settings" hidden role="dialog" aria-label="Paramètres">
   <div class="sh"><h2>Paramètres</h2><button class="btn primary" id="close">Terminé</button></div>
   <div class="sb" id="sb"></div>
+</div>
+<div id="scanscreen" hidden role="dialog" aria-label="Scan caméra" data-state="idle">
+  <div class="sbar"><button class="sbtn" id="sback" aria-label="Retour">←</button><div class="ttl">Scan caméra</div><button class="sbtn" id="svoice" aria-label="Voix" aria-pressed="true">🔊</button><button class="schip" id="sstop" data-on="false" aria-label="Couper ou relancer le scan">○ Coupé</button></div>
+  <div id="cam"><video id="sv" playsinline muted autoplay aria-hidden="true"></video><div id="frame"></div><div id="camhint">Place la ville et le code postal dans le cadre</div></div>
+  <div id="sres" aria-live="polite"></div>
+  <div class="sbtns"><button id="sphoto">📷 Photo</button><button id="storch" hidden>🔦 Lampe</button><button id="smanual">⌨ Manuel</button></div>
 </div>
 <div id="toast" hidden role="status"></div>
 
@@ -277,7 +314,8 @@ function renderFloor(strong){
   if(!matchMedia("(prefers-reduced-motion: reduce)").matches)
     p.animate([{transform:`translateX(${belt.offsetWidth}px)`},{transform:`translateX(${x}px)`}],{duration:700,easing:"cubic-bezier(.25,.6,.3,1)"});
 }
-function render(){
+function render(){renderMain();if(!$("scanscreen").hidden)renderScreen()}
+function renderMain(){
   const {hits,approx}=chosen?{hits:[],approx:false}:scanView?{hits:(scanView.list||[]).map(c=>({...c,tier:0})),approx:false}:search(query);
   const strong=approx?hits:hits.filter(h=>h.tier<2);
   renderFloor(strong);
@@ -334,6 +372,7 @@ function key(label,value,cls,aria){
   return b;
 }
 document.addEventListener("keydown",e=>{
+  if(!$("scanscreen").hidden){if(e.key==="Escape")closeScreen();return}
   if(!$("settings").hidden||e.metaKey||e.ctrlKey||e.altKey)return;
   if(e.key==="Escape")clearAll();
   else if(e.key==="Backspace"){e.preventDefault();press("⌫")}
@@ -554,9 +593,14 @@ const OCR_FILES=[OCR.lib,OCR.worker,`${OCR.core}/tesseract-core${SIMD?"-simd":""
 const ANGLES=[0,-8,8,90,-90,180];
 let engine=null, stream=null, session=0, audio=null;
 let lastKey=null, confirmed=null, misses=0, angle=0, weak=0;
+let screenMsg="", photoBusy=false, wake=null, torchOn=false, ocrQueue=Promise.resolve(), spoke=false;
 const wantScan=()=>{try{return localStorage.getItem("tri-scan")!=="off"}catch(e){return true}};
 
-function badge(state,text){$("video").hidden=state!=="on";const b=$("scantoggle");b.dataset.state=state;b.textContent=text}
+function badge(state,text){
+  $("video").hidden=state!=="on";const b=$("scantoggle");b.dataset.state=state;b.textContent=text;
+  const c=$("sstop");c.dataset.on=state==="on";c.textContent=state==="on"?"● Actif":state==="wait"?"… Démarrage":"○ Coupé";
+  if(!$("scanscreen").hidden)renderScreen();
+}
 /* message affiché dans la zone vide de l'écran principal */
 function note(t){scanNote=t;if(!query&&!chosen&&!scanView)render()}
 
@@ -596,31 +640,61 @@ async function loadEngine(){
   return engine;
 }
 /* image de la caméra à l'angle demandé */
-function grab(video,deg){
-  const vw=video.videoWidth,vh=video.videoHeight,sw=vw*.92,sh=vh*.85;
-  const z=Math.min(1.6,1400/Math.max(sw,sh)),w=Math.round(sw*z),h=Math.round(sh*z);
+function grab(src,deg,crop){
+  const vw=src.videoWidth||src.width,vh=src.videoHeight||src.height;
+  const k=crop||{sx:vw*.04,sy:vh*.075,sw:vw*.92,sh:vh*.85},sw=k.sw,sh=k.sh;
+  const z=Math.min(crop?2:1.6,1400/Math.max(sw,sh)),w=Math.round(sw*z),h=Math.round(sh*z);
   const c=document.createElement("canvas"),a=deg*Math.PI/180;
   c.width=Math.round(Math.abs(w*Math.cos(a))+Math.abs(h*Math.sin(a)));
   c.height=Math.round(Math.abs(w*Math.sin(a))+Math.abs(h*Math.cos(a)));
   const g=c.getContext("2d");
   g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);
   g.translate(c.width/2,c.height/2);g.rotate(a);
-  g.drawImage(video,(vw-sw)/2,(vh-sh)/2,sw,sh,-w/2,-h/2,w,h);
+  g.drawImage(src,k.sx,k.sy,sw,sh,-w/2,-h/2,w,h);
   return c;
 }
+/* zone de l'image caméra qui correspond au cadre de visée (l'aperçu est recadré en « cover ») */
+function cropFor(video,m){
+  const vr=video.getBoundingClientRect(),fr=$("frame").getBoundingClientRect(),vw=video.videoWidth,vh=video.videoHeight;
+  if(!vr.width||!vr.height||!vw||!vh)return null;
+  const s=Math.max(vr.width/vw,vr.height/vh),ox=(vr.width-vw*s)/2,oy=(vr.height-vh*s)/2,mx=fr.width*m,my=fr.height*m;
+  const x0=Math.max(0,(fr.left-mx-vr.left-ox)/s),y0=Math.max(0,(fr.top-my-vr.top-oy)/s);
+  const x1=Math.min(vw,(fr.right+mx-vr.left-ox)/s),y1=Math.min(vh,(fr.bottom+my-vr.top-oy)/s);
+  if(x1-x0<80||y1-y0<40)return null;
+  return {sx:x0,sy:y0,sw:x1-x0,sh:y1-y0};
+}
+/* une seule lecture à la fois sur le lecteur */
+async function ocr(canvas){
+  const w=await loadEngine();
+  const run=ocrQueue.then(()=>w.recognize(canvas));
+  ocrQueue=run.catch(()=>{});
+  return run;
+}
+const voiceOn=()=>{try{return localStorage.getItem("tri-voix")!=="off"}catch(e){return true}};
 function feedback(){
   try{
-    if(audio){
+    /* la voix remplace le bip quand l'écran de scan est ouvert */
+    const say=!$("scanscreen").hidden&&voiceOn()&&window.speechSynthesis;
+    if(!say&&audio){
       const o=audio.createOscillator(),g=audio.createGain();
       o.frequency.value=1250;g.gain.value=.25;o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.12);
     }
     navigator.vibrate?.(80);
   }catch(e){}
 }
+function announce(c){
+  if($("scanscreen").hidden||!voiceOn()||!window.speechSynthesis)return;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance("Box "+(c.box+1)+", "+(names[c.box]||c.name));
+    u.lang="fr-FR";u.rate=1.05;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
 function confirmCity(c){
-  confirmed=c.box+"|"+c.name;
+  confirmed=c.box+"|"+c.name;screenMsg="";
   scanView=null;chosen={name:c.name,box:c.box,scan:true};query=c.name;
-  render();feedback();
+  render();feedback();announce(c);
 }
 function handle(d){
   /* la saisie au clavier est prioritaire sur le scan */
@@ -635,7 +709,7 @@ function handle(d){
     if(scanView&&(scanView.type==="pending"||misses>=8)){scanView=null;render()}
     return;
   }
-  misses=0;
+  misses=0;screenMsg="";
   const key=d.type+":"+d.list.map(c=>c.box+"|"+c.name).join(",");
   const stable=key===lastKey;lastKey=key;
   const replace=v=>{chosen=null;query="";scanView=v;render()};
@@ -655,23 +729,23 @@ function handle(d){
   replace({type:"choose",list:d.list});
 }
 async function scanLoop(id){
-  let worker;
-  try{worker=await loadEngine()}
+  try{await loadEngine()}
   catch(e){if(id===session){stopCamera();badge("error","📷 Réessayer");note("Le lecteur n'a pas pu être chargé. Connecte-toi à Internet puis touche « Réessayer ».")}return}
   if(id!==session)return;
   badge("on","📷 Scan actif");
   note("Scan actif : présente l'étiquette devant l'appareil photo, ou tape une ville.");
-  const video=$("video");
   while(id===session){
     let pause=150;
-    if(video.videoWidth&&!document.hidden&&$("settings").hidden){
+    /* écran de scan ouvert : on ne lit que ce qui est dans le cadre de visée */
+    const screen=!$("scanscreen").hidden, video=screen?$("sv"):$("video");
+    if(video.videoWidth&&!document.hidden&&$("settings").hidden&&!photoBusy){
       try{
-        const {data:{text}}=await worker.recognize(grab(video,ANGLES[angle]));
+        const {data:{text}}=await ocr(grab(video,ANGLES[angle],screen?cropFor(video,.06):null));
         if(id!==session)return;
         const d=decide(readLabel(text));
         /* rien d'exploitable : on essaie un autre angle à l'image suivante */
         if(d.type==="nothing"||d.type==="unknown"||(d.weak&&++weak%3===0))angle=(angle+1)%ANGLES.length;
-        if($("settings").hidden)handle(d);
+        if($("settings").hidden&&!photoBusy)handle(d);
         if(misses>8)pause=500; /* économise la batterie quand rien n'est présenté */
       }catch(e){}
     }
@@ -680,7 +754,8 @@ async function scanLoop(id){
 }
 function stopCamera(){
   session++;
-  stream?.getTracks().forEach(t=>t.stop());stream=null;$("video").srcObject=null;
+  stream?.getTracks().forEach(t=>t.stop());stream=null;$("video").srcObject=null;$("sv").srcObject=null;
+  torchOn=false;$("storch").hidden=true;$("storch").dataset.on=false;
 }
 async function startScan(){
   stopCamera();
@@ -690,28 +765,142 @@ async function startScan(){
   try{
     const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}}});
     if(id!==session){s.getTracks().forEach(t=>t.stop());return}
-    stream=s;$("video").srcObject=s;await $("video").play().catch(()=>{});
+    stream=s;$("video").srcObject=s;$("sv").srcObject=s;$("sv").play().catch(()=>{});
+    $("storch").hidden=!(s.getVideoTracks()[0]?.getCapabilities?.().torch); /* la lampe n'apparaît que si l'appareil la permet */
+    await $("video").play().catch(()=>{});
   }catch(e){
     if(id!==session)return;
     badge("error","📷 Réessayer");note("Caméra non autorisée. Autorise-la (Réglages › Apps › Safari › Appareil photo), puis touche « Réessayer ».");return;
   }
   scanLoop(id);
 }
-function unlockSound(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=="running")audio.resume()}catch(e){}}
+function unlockSound(){
+  try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=="running")audio.resume()}catch(e){}
+  /* iOS n'autorise la voix qu'après un premier contact du doigt */
+  if(!spoke&&window.speechSynthesis){spoke=true;try{const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+}
 document.addEventListener("pointerdown",unlockSound,true);
-$("scantoggle").onclick=()=>{
+
+/* ---------- écran de scan plein écran ---------- */
+const setScanPref=on=>{try{localStorage.setItem("tri-scan",on?"on":"off")}catch(e){}};
+async function lock(){
+  try{
+    if(!navigator.wakeLock||wake||$("scanscreen").hidden)return;
+    const w=await navigator.wakeLock.request("screen");
+    if($("scanscreen").hidden){w.release();return}
+    wake=w;w.addEventListener("release",()=>{if(wake===w)wake=null});
+  }catch(e){}
+}
+function unlock(){try{wake?.release()}catch(e){}wake=null}
+function updateVoiceBtn(){const b=$("svoice"),on=voiceOn();b.textContent=on?"🔊":"🔇";b.setAttribute("aria-pressed",on)}
+function openScreen(){
   if(window.claude){toast("Le scan marche seulement dans l'appli installée sur ton iPhone.");return}
+  clearAll();screenMsg="";confirmed=null;lastKey=null;
+  $("scanscreen").hidden=false;
+  const s=$("scantoggle").dataset.state;
+  if(stream&&$("sv").srcObject!==stream){$("sv").srcObject=stream;$("sv").play().catch(()=>{})}
+  if(s==="off"||s==="error"){setScanPref(true);startScan()}
+  updateVoiceBtn();lock();render();
+}
+function closeScreen(){
+  $("scanscreen").hidden=true;unlock();
+  try{window.speechSynthesis?.cancel()}catch(e){}
+  render();
+}
+function renderScreen(){
+  const sc=$("scanscreen"),r=$("sres");
+  r.replaceChildren();r.className="";
+  let state="idle";
+  const on=$("scantoggle").dataset.state==="on";
+  if(photoBusy){state="pending";r.className="pend";r.append(el("div","st","PHOTO"),el("div","nm","Lecture en cours…"))}
+  else if(chosen){
+    const c=chosen;
+    r.append(el("div","st",c.old?"COLIS PRÉCÉDENT":"✓ Confirmé"),el("div","num","Box "+(c.box+1)),el("div","nm",label(c.box)));
+    if(c.old)r.className="old";else{state="ok";r.className="ok"}
+    if(canon(c.name)!==canon(names[c.box]||""))r.append(el("div","say","Ville lue : "+c.name));
+    else if(voiceOn()&&!c.old)r.append(el("div","say","🔊 « Box "+(c.box+1)+", "+(names[c.box]||c.name)+" »"));
+  }else if(scanView&&scanView.type==="pending"){
+    const c=scanView.list[0];state="pending";r.className="pend";
+    r.append(el("div","st","LECTURE EN COURS…"),el("div","num","Box "+(c.box+1)),el("div","nm",label(c.box)),el("div","say",c.name));
+  }else if(scanView&&scanView.type==="unknown"){
+    state="unknown";r.className="bad";
+    r.append(el("div","st","VILLE NON RECONNUE"),el("div","nm","Tape-la avec Manuel."));
+  }else if(scanView){
+    state="pending";r.className="pend";
+    r.append(el("div","note","Touche la bonne destination"));
+    scanView.list.slice(0,3).forEach(c=>{
+      const b=el("button","sug"),n=el("span","n");
+      n.append(el("span","city",c.name),el("span","cat",label(c.box)));
+      b.append(n,el("span","pill","BOX "+(c.box+1)));
+      b.onclick=()=>confirmCity(c);
+      r.append(b);
+    });
+  }else r.append(el("div","st",screenMsg||(on?"En attente d'une étiquette…":scanNote||"Scan coupé")));
+  sc.dataset.state=state;
+  $("camhint").hidden=state!=="idle"||!on;
+}
+async function scanPhoto(){
+  if(photoBusy)return;
+  const v=$("sv");
+  if(!stream||!v.videoWidth){toast(stream?"La caméra démarre, réessaie dans un instant.":"Le scan est coupé. Touche « Coupé » en haut pour le relancer.");return}
+  photoBusy=true;lastKey=null;screenMsg="";
+  $("sphoto").dataset.busy="true";
+  chosen=null;query="";scanView=null;
+  render();
+  let best=null,failed=false;
+  try{
+    /* image figée : on lit la photo sous plusieurs angles jusqu'à trouver une ville */
+    const snap=document.createElement("canvas");snap.width=v.videoWidth;snap.height=v.videoHeight;
+    snap.getContext("2d").drawImage(v,0,0);
+    v.pause();
+    const crop=cropFor(v,.15);
+    for(const deg of ANGLES){
+      const {data:{text}}=await ocr(grab(snap,deg,crop));
+      const d=decide(readLabel(text));
+      if(d.type==="sure"||d.type==="choose"){best=d;break}
+      if(d.type==="unknown")best=d;
+    }
+  }catch(e){failed=true}
+  photoBusy=false;delete $("sphoto").dataset.busy;
+  v.play().catch(()=>{});
+  misses=0;lastKey=null;
+  if($("scanscreen").hidden){render();return}
+  if(failed)screenMsg="Le lecteur n'est pas prêt. Réessaie dans un instant.";
+  else if(!best)screenMsg="Aucune ville lue. Rapproche l'étiquette et réessaie.";
+  else if(best.type==="unknown")scanView={type:"unknown"};
+  else if(best.type==="sure"){confirmCity(best.list[0]);return}
+  else scanView={type:"choose",list:best.list};
+  render();
+}
+async function toggleTorch(){
+  const t=stream?.getVideoTracks()[0];if(!t)return;
+  try{await t.applyConstraints({advanced:[{torch:!torchOn}]});torchOn=!torchOn;$("storch").dataset.on=torchOn}
+  catch(e){toast("La lampe n'est pas disponible sur cet appareil.")}
+}
+$("scantoggle").onclick=openScreen;
+$("video").onclick=openScreen;
+$("sback").onclick=closeScreen;
+$("smanual").onclick=closeScreen;
+$("sphoto").onclick=scanPhoto;
+$("storch").onclick=toggleTorch;
+$("svoice").onclick=()=>{
+  try{localStorage.setItem("tri-voix",voiceOn()?"off":"on")}catch(e){}
+  updateVoiceBtn();
+  if(!voiceOn()){try{window.speechSynthesis?.cancel()}catch(e){}}
+  renderScreen();
+};
+$("sstop").onclick=()=>{
   const state=$("scantoggle").dataset.state;
-  const turnOn=state==="off"||state==="error";
-  try{localStorage.setItem("tri-scan",turnOn?"on":"off")}catch(e){}
-  if(turnOn)startScan();
-  else{stopCamera();badge("off","📷 Scan coupé");scanView=null;note("");render()}
+  if(state==="on"||state==="wait"){
+    setScanPref(false);stopCamera();badge("off","📷 Scan coupé");scanView=null;note("");
+    closeScreen();toast("Scan coupé. Touche « Scan » pour le relancer.");
+  }else{setScanPref(true);startScan()}
 };
 /* la caméra se coupe en arrière-plan et repart au retour */
 document.addEventListener("visibilitychange",()=>{
   if(window.claude)return;
   if(document.hidden)stopCamera();
-  else if(wantScan())startScan();
+  else{lock();if(wantScan())startScan()}
 });
 if(!window.claude&&wantScan())setTimeout(startScan,0);
 
