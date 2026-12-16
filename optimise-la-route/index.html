@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Optimise Route">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0f1a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Optimise La Route</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0f1a;--card:#171d2e;--card2:#1f2740;--ink:#f1f4ff;--muted:#a3adca;--line:#2e3752;
+--orange:#ff8a2a;--orange-bg:#47260c;--green:#16a34a;--green2:#22c55e;--green-bg:#0e3220;--red:#e5483d;--red-bg:#3d1613;--blue:#3b63e8;
+--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;overscroll-behavior:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;border:0;background:none}
+a{color:inherit;text-decoration:none}
+#app{height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;
+padding-top:max(8px,env(safe-area-inset-top));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+header{flex:none;display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#243260,#171f3a);border:1px solid var(--line);border-radius:16px;padding:8px 8px 8px 14px}
+header .logo{width:30px;height:30px;border-radius:8px}
+header h1{flex:1;font-size:19px;margin:0;white-space:nowrap}
+.iconbtn{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:22px}
+main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:6px 0 18px}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:18px 2px 8px;display:flex;gap:8px;align-items:baseline}
+h2 span{font-weight:400;letter-spacing:0;text-transform:none}
+.hint{color:var(--muted);font-size:14px;line-height:1.45;margin:6px 2px}
+nav{flex:none;display:flex;gap:8px;padding:8px 0 max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+nav button{flex:1;height:52px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--muted);font-weight:600}
+nav button.on{background:var(--card2);color:#fff}
+nav svg{width:22px;height:22px}
+/* recherche */
+.searchwrap{position:sticky;top:0;z-index:5;background:var(--bg);padding:4px 0 6px}
+input[type=search],input[type=text],input[type=time],input[type=number],select,textarea,.field{width:100%;height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;outline:none;-webkit-appearance:none;appearance:none}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+textarea{height:110px;padding:10px 14px;font-size:13px}
+input[type=time]{min-width:0}
+#sugg,.suggbox{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.sg{display:flex;align-items:center;gap:10px;text-align:left;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:54px;width:100%}
+.sg .ic{font-size:20px;flex:none}
+.sg b{display:block;font-size:16px}
+.sg small{display:block;color:var(--muted);font-size:13px;margin-top:1px}
+.sg.saved{border-color:#3a4a85}
+.sgmsg{color:var(--muted);font-size:14px;padding:8px 4px}
+/* groupes */
+.grp{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden}
+.grphead{width:100%;display:flex;align-items:center;gap:10px;padding:0 6px 0 14px;min-height:54px;text-align:left}
+.grphead .gname{flex:1;font-weight:700;font-size:17px}
+.grphead .count{background:var(--navy,#1d2744);background:#26315a;border-radius:99px;padding:2px 10px;font-size:13px;color:#cdd6f6}
+.chev{width:20px;height:20px;flex:none;transition:transform .15s;color:var(--muted)}
+.grp.open .chev{transform:rotate(90deg)}
+.grphead .more{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--muted);font-size:22px}
+.grpbody{border-top:1px solid var(--line);padding:6px 8px 10px}
+.row,.trow{display:flex;align-items:center;gap:6px;border-radius:12px}
+.rowmain{flex:1;min-width:0;text-align:left;padding:9px 8px;border-radius:12px}
+.rowmain b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis}
+.rowmain small{display:block;color:var(--muted);font-size:13px;margin-top:1px}
+.win{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;color:#ffc490;background:var(--orange-bg);border-radius:8px;padding:2px 8px}
+.win.none{color:var(--muted);background:#232b45;font-weight:500}
+.addbtn,.rm{flex:none;width:46px;height:46px;border-radius:14px;background:#26315a;font-size:26px;line-height:1;display:grid;place-items:center}
+.addbtn.on{background:var(--green);color:#fff;font-size:22px}
+.rm{background:#3a1f26;color:#ffb4ae;font-size:24px}
+.trow{background:var(--card);border:1px solid var(--line);margin-bottom:8px;padding:2px 6px 2px 6px}
+.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--blue);display:grid;place-items:center;font-weight:800;font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:14px;padding:0 18px;font-weight:700;font-size:16px;background:var(--card2);border:1px solid var(--line)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.danger{background:var(--red-bg);border-color:#6b2520;color:#ffb4ae}
+.btn.big{width:100%;min-height:54px;margin-top:8px}
+.btn.ghost{background:transparent}
+.bar{display:flex;gap:8px;margin:6px 0 10px}
+.bar .btn{flex:1}
+/* barre démarrer */
+.startbar{position:sticky;bottom:-18px;margin:14px -14px -18px;padding:10px 14px 16px;background:linear-gradient(to top,var(--bg) 78%,rgba(11,15,26,0))}
+.startopts{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:14px;color:var(--muted)}
+.startopts input{width:150px;flex:none;height:42px}
+.startopts .btn{min-height:42px;padding:0 12px;font-size:14px}
+.go{width:100%;min-height:60px;border-radius:18px;background:var(--orange);color:#1a0d00;font-weight:800;font-size:19px;box-shadow:0 6px 20px rgba(255,138,42,.28)}
+.go:disabled{background:#2a3150;color:#6e789a;box-shadow:none}
+/* tournée en cours */
+.sum{background:linear-gradient(135deg,#243260,#171f3a);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.sum .big{font-size:26px;font-weight:800}
+.sum .l{color:var(--muted);font-size:14px;margin-top:2px}
+.sum .sbar{height:8px;border-radius:99px;background:#26315a;margin:12px 0 4px;overflow:hidden}
+.sum .sbar i{display:block;height:100%;background:var(--green2);border-radius:99px}
+.sum .acts{display:flex;gap:8px;margin-top:12px}
+.sum .acts .btn{flex:1;min-height:44px;font-size:14px}
+.stop{display:flex;gap:12px;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:12px;margin-bottom:10px}
+.stop .badge{flex:none;width:40px;height:40px;border-radius:50%;background:var(--blue);display:grid;place-items:center;font-weight:800;font-size:18px}
+.stop .sbody{flex:1;min-width:0}
+.stop b{font-size:17px;display:block}
+.stop small{color:var(--muted);font-size:14px;display:block;margin-top:1px}
+.stop .tag{display:inline-block;background:var(--orange);color:#1a0d00;font-weight:800;font-size:11px;letter-spacing:.06em;border-radius:6px;padding:2px 7px;margin-bottom:5px}
+.stop.next{border-color:var(--orange);background:#1d2036}
+.stop.done{opacity:.62;border-color:#1d5a37;background:var(--green-bg)}
+.stop.done .badge{background:var(--green)}
+.meta{margin-top:8px;font-size:15px}
+.meta .eta{font-weight:800;font-size:18px;color:#fff}
+.meta.sub{margin-top:2px;color:var(--muted);font-size:14px}
+.meta.ok{color:#6ee79a;font-weight:700}
+.warn{margin-top:6px;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:700}
+.warn.bad{background:var(--red-bg);color:#ffb4ae}
+.warn.wait{background:var(--orange-bg);color:#ffc490}
+.actions{display:flex;gap:8px;margin-top:12px}
+.actions .btn{flex:1;min-height:52px;white-space:nowrap;padding:0 8px;gap:6px}
+.btn.waze{background:#33ccff;border-color:#33ccff;color:#04222d}
+.btn.green{background:var(--green2);border-color:var(--green2);color:#04210f;font-size:17px}
+.end{text-align:center;padding:26px 10px}
+.end .big{font-size:30px;font-weight:800;margin-bottom:6px}
+/* fenêtres */
+.overlay{position:fixed;inset:0;background:rgba(3,5,12,.66);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.sheet{width:100%;max-width:560px;max-height:92dvh;overflow-y:auto;background:#121830;border:1px solid var(--line);border-radius:22px 22px 0 0;padding:6px 16px max(18px,env(safe-area-inset-bottom))}
+.shead{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#121830;padding:10px 0 6px;z-index:2}
+.shead h3{margin:0;font-size:19px}
+.x{width:44px;height:44px;border-radius:12px;background:#222b4a;font-size:24px}
+.sheet label{display:block;font-size:13px;color:var(--muted);font-weight:600;margin:12px 0 0}
+.sheet label>input,.sheet label>select{margin-top:5px;color:var(--ink)}
+.sheet #fgn{margin-top:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tf{display:flex;gap:6px;margin-top:5px}
+.tf .clr{flex:none;width:44px;height:48px;border-radius:12px;background:#222b4a;color:var(--muted);font-size:20px}
+.addrline{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:6px}
+.addrline b{display:block}.addrline small{color:var(--muted)}
+.busy{position:fixed;inset:0;z-index:80;background:rgba(3,5,12,.78);display:grid;place-items:center;text-align:center}
+.busy div{background:#121830;border:1px solid var(--line);border-radius:18px;padding:22px 26px;font-weight:700}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid #2e3752;border-top-color:var(--orange);margin:0 auto 12px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#toast{position:fixed;left:50%;top:max(78px,calc(env(safe-area-inset-top) + 70px));transform:translateX(-50%);background:#e9edff;color:#0b0f1a;font-weight:700;border-radius:99px;padding:10px 18px;z-index:90;max-width:86vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+</style>
+</head><body>
+<div id="app">
+  <header><img class="logo" src="icon-180.png" alt=""><h1>Optimise La Route</h1><button class="iconbtn" data-act="settings" aria-label="Réglages">⚙︎</button></header>
+  <main id="main"></main>
+  <nav>
+    <button data-act="tab" data-id="route" id="t-route"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>Route</button>
+    <button data-act="tab" data-id="addr" id="t-addr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Adresses</button>
+  </nav>
+</div>
+<div id="sheetRoot"></div>
+<div id="toast"></div>
+<script src="core.js"></script>
+<script>
+"use strict";
+/* ---------- données ---------- */
+const LS = "optimise-la-route-v1";
+const def = () => ({ groups: [], addresses: [], tour: [], run: null, open: {}, openA: {}, startAt: "", tab: "route", settings: { service: 5, startMode: "gps", margin: 15 } });
+function load() {
+  try {
+    const j = JSON.parse(localStorage.getItem(LS));
+    if (j && Array.isArray(j.groups) && Array.isArray(j.addresses)) {
+      const d = def(); const s = Object.assign(d, j); s.settings = Object.assign(d.settings, j.settings || {}); return s;
+    }
+  } catch (e) {}
+  return def();
+}
+let S = load();
+function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+if (S.run && Date.now() - S.run.startedAt > 18 * 3600e3) { S.run = null; save(); }
+
+const $ = (s, r) => (r || document).querySelector(s);
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const norm = s => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const byId = id => S.addresses.find(a => a.id === id);
+const grp = id => S.groups.find(g => g.id === id);
+const findGroup = name => S.groups.find(g => norm(g.name) === norm(name));
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const tsHHMM = ts => Core.fmt(new Date(ts).getHours() * 60 + new Date(ts).getMinutes());
+const street = a => a.name || a.label;
+const place = a => ((a.postcode || "") + " " + (a.city || "")).trim();
+const winTxt = a => a.from && a.to ? a.from + " – " + a.to : a.from ? "dès " + a.from : a.to ? "avant " + a.to : "";
+const winChip = a => { const w = winTxt(a); return w ? `<span class="win">🕐 ${esc(w)}</span>` : `<span class="win none">Sans horaire</span>`; };
+const CHEV = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`;
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2300); }
+function busy(msg) { unbusy(); const d = document.createElement("div"); d.className = "busy"; d.id = "busy"; d.innerHTML = `<div><div class="spin"></div>${esc(msg)}</div>`; document.body.appendChild(d); }
+function unbusy() { const b = $("#busy"); if (b) b.remove(); }
+
+/* ---------- recherche d'adresses (Base Adresse Nationale, gratuite) ---------- */
+async function searchBAN(q, signal) {
+  const u = "https://api-adresse.data.gouv.fr/search/?q=" + encodeURIComponent(q) + "&limit=6&autocomplete=1&lat=48.6921&lon=6.1844";
+  const r = await fetch(u, { signal });
+  if (!r.ok) throw new Error("ban");
+  const j = await r.json();
+  return (j.features || []).map(f => ({ label: f.properties.label, name: f.properties.name, postcode: f.properties.postcode, city: f.properties.city, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] }));
+}
+function attachSearch(input, box, opt) {
+  let timer, ctl, seq = 0, items = [];
+  function paint(local, res, state) {
+    items = [];
+    let h = "";
+    local.forEach(a => { items.push({ saved: a }); h += `<button class="sg saved" data-k="${items.length - 1}"><span class="ic">★</span><span><b>${esc(street(a))}</b><small>${esc(place(a))}${grp(a.groupId) ? " · " + esc(grp(a.groupId).name) : ""} · enregistrée</small></span></button>`; });
+    (res || []).forEach(f => { if (S.addresses.some(a => norm(a.label) === norm(f.label))) return; items.push({ feature: f }); h += `<button class="sg" data-k="${items.length - 1}"><span class="ic">📍</span><span><b>${esc(f.name)}</b><small>${esc(f.postcode + " " + f.city)}</small></span></button>`; });
+    if (state === "loading") h += `<div class="sgmsg">Recherche…</div>`;
+    else if (state === "offline") h += `<div class="sgmsg">Pas de connexion : seules les adresses enregistrées sont proposées.</div>`;
+    else if (!items.length) h += `<div class="sgmsg">Aucune adresse trouvée. Ajoute le numéro et la ville (ex. « 12 rue Stanislas Nancy »).</div>`;
+    box.innerHTML = h;
+  }
+  input.addEventListener("input", () => {
+    clearTimeout(timer);
+    const q = input.value.trim();
+    if (q.length < 2) { box.innerHTML = ""; seq++; return; }
+    const my = ++seq;
+    const local = opt.saved ? S.addresses.filter(a => norm(a.label + " " + (a.note || "")).includes(norm(q))).slice(0, 5) : [];
+    paint(local, null, "loading");
+    if (q.length < 3) { paint(local, [], ""); return; }
+    timer = setTimeout(async () => {
+      if (ctl) ctl.abort(); ctl = new AbortController();
+      try { const res = await searchBAN(q, ctl.signal); if (my === seq) paint(local, res, ""); }
+      catch (e) { if (e.name !== "AbortError" && my === seq) paint(local, [], "offline"); }
+    }, 250);
+  });
+  box.addEventListener("click", e => {
+    const b = e.target.closest("[data-k]"); if (!b) return;
+    const it = items[+b.dataset.k]; if (it) { input.value = ""; box.innerHTML = ""; opt.onPick(it); }
+  });
+}
+
+/* ---------- calcul de tournée ---------- */
+const mcache = new Map();
+async function travelMatrix(pts) {
+  const f = 1 + (+S.settings.margin || 0) / 100;
+  const key = JSON.stringify(pts) + f;
+  if (mcache.has(key)) return mcache.get(key);
+  const n = pts.length;
+  const M = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => i === j ? 0 : (pts[i] && pts[j] ? Core.fallbackMin(pts[i], pts[j]) * f : 10)));
+  let approx = true;
+  const loc = pts.map((p, i) => p ? i : -1).filter(i => i >= 0);
+  if (loc.length >= 2) {
+    try {
+      const c = loc.map(i => pts[i].lon.toFixed(5) + "," + pts[i].lat.toFixed(5)).join(";");
+      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 9000);
+      const r = await fetch("https://router.project-osrm.org/table/v1/driving/" + c + "?annotations=duration", { signal: ctl.signal });
+      clearTimeout(to);
+      const j = await r.json();
+      if (j.code === "Ok") { loc.forEach((pi, a) => loc.forEach((pj, b) => { const s = j.durations[a][b]; if (pi !== pj && s != null) M[pi][pj] = s / 60 * f; })); approx = false; }
+    } catch (e) {}
+  }
+  const out = { M, approx };
+  if (!approx) mcache.set(key, out);
+  return out;
+}
+function getPos() {
+  return new Promise(res => {
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lon: p.coords.longitude }), () => res(null), { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 });
+  });
+}
+/* ids = adresses à passer ; origin = {lat,lon}|null ; t0 = minute de départ ; opt = chercher le meilleur ordre ? */
+async function plan(ids, origin, t0, opt) {
+  const as = ids.map(byId);
+  const stops = as.map(a => ({ from: Core.toMin(a.from), to: Core.toMin(a.to), service: Math.max(0, +S.settings.service || 0) }));
+  for (const a of as) {
+    if (a.lat == null) { try { const r = await searchBAN(a.label); if (r[0]) { a.lat = r[0].lat; a.lon = r[0].lon; save(); } } catch (e) {} }
+  }
+  const pts = []; if (origin) pts.push(origin);
+  as.forEach(a => pts.push(a.lat != null ? { lat: a.lat, lon: a.lon } : null));
+  const { M, approx } = await travelMatrix(pts);
+  const off = origin ? 1 : 0, n = as.length;
+  const D = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => M[i + off][j + off]));
+  const O = origin ? Array.from({ length: n }, (_, j) => M[0][j + off]) : null;
+  const ctx = { stops, D, O, t0 };
+  const order = opt ? Core.optimize(ctx) : as.map((_, i) => i);
+  const ev = Core.evaluate(order, ctx, true);
+  const eta = {};
+  ev.legs.forEach(l => { eta[ids[l.i]] = { arr: l.arr, wait: l.wait, late: l.late, tt: l.tt }; });
+  return { order: order.map(i => ids[i]), eta, finish: ev.finish, travel: ev.travel, late: ev.late, approx };
+}
+async function startRun() {
+  const ids = S.tour.filter(byId);
+  if (!ids.length) return;
+  busy("Calcul du meilleur trajet…");
+  try {
+    const t0 = S.startAt ? Core.toMin(S.startAt) : nowMin();
+    const origin = S.settings.startMode === "gps" ? await getPos() : null;
+    const r = await plan(ids, origin, t0, true);
+    S.run = { startedAt: Date.now(), t0, order: r.order, eta: r.eta, done: {}, approx: r.approx, finish: r.finish, travel: r.travel, late: r.late, gps: !!origin };
+    S.tab = "route"; save();
+  } catch (e) { toast("Erreur de calcul, réessaie"); }
+  unbusy(); render();
+}
+async function refreshRun(optimize) {
+  const r = S.run; if (!r) return;
+  const remaining = r.order.filter(id => !r.done[id] && byId(id));
+  if (!remaining.length) { render(); return; }
+  busy(optimize ? "Recalcul du trajet…" : "Mise à jour des heures…");
+  try {
+    const doneIds = r.order.filter(id => r.done[id] && byId(id));
+    const last = doneIds.slice().sort((a, b) => r.done[b] - r.done[a])[0];
+    let origin = null;
+    if (optimize && S.settings.startMode === "gps") origin = await getPos();
+    if (!origin && last && byId(last).lat != null) origin = { lat: byId(last).lat, lon: byId(last).lon };
+    if (!origin && !last && r.gps) origin = await getPos();
+    const res = await plan(remaining, origin, nowMin(), optimize);
+    r.order = doneIds.concat(res.order);
+    Object.assign(r.eta, res.eta); r.finish = res.finish; r.travel = res.travel; r.late = res.late; r.approx = res.approx;
+    save();
+  } catch (e) { toast("Erreur de calcul"); }
+  unbusy(); render();
+}
+
+/* ---------- vues ---------- */
+const main = $("#main");
+function render() {
+  $("#t-route").classList.toggle("on", S.tab === "route");
+  $("#t-addr").classList.toggle("on", S.tab === "addr");
+  if (S.tab === "addr") viewAddr(); else if (S.run) viewRun(); else viewPlan();
+}
+function rowHTML(a, mode) {
+  const inTour = S.tour.includes(a.id);
+  return `<div class="row"><button class="rowmain" data-act="edit" data-id="${a.id}"><b>${esc(street(a))}</b><small>${esc(place(a))}${a.note ? " · " + esc(a.note) : ""}</small>${winChip(a)}</button>${mode === "route" ? `<button class="addbtn ${inTour ? "on" : ""}" data-act="tourtoggle" data-id="${a.id}" aria-label="${inTour ? "Retirer de la tournée" : "Ajouter à la tournée"}">${inTour ? "✓" : "+"}</button>` : ""}</div>`;
+}
+
+/* --- onglet Route : préparation --- */
+function viewPlan() {
+  main.innerHTML = `<div class="searchwrap"><input id="q" type="search" placeholder="🔎  Rechercher / ajouter une adresse" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="search"><div id="sugg"></div></div>
+  <h2>Secteurs</h2><div id="groups"></div>
+  <h2>Ma tournée <span id="tcount"></span></h2><div id="tour"></div>
+  <div class="startbar" id="startbar"></div>`;
+  attachSearch($("#q"), $("#sugg"), {
+    saved: true,
+    onPick: it => {
+      if (it.saved) { addToTour(it.saved.id); return; }
+      const ex = S.addresses.find(a => norm(a.label) === norm(it.feature.label));
+      if (ex) addToTour(ex.id); else openAddressSheet({ feature: it.feature, toTour: true });
+    }
+  });
+  renderGroups(); renderTour();
+}
+function addToTour(id) {
+  if (!S.tour.includes(id)) S.tour.push(id);
+  const a = byId(id); if (a) S.open[a.groupId] = true;
+  save(); renderGroups(); renderTour(); toast("Ajoutée à la tournée");
+}
+function renderGroups() {
+  const el = $("#groups"); if (!el) return;
+  if (!S.groups.length) { el.innerHTML = `<p class="hint">Aucun secteur pour l'instant. Cherche une adresse ci-dessus : elle sera rangée automatiquement dans le secteur de sa ville (Heillecourt, Houdemont, Nancy…) pour la retrouver la prochaine fois.</p>`; return; }
+  el.innerHTML = S.groups.map(g => {
+    const list = S.addresses.filter(a => a.groupId === g.id), open = !!S.open[g.id];
+    return `<section class="grp ${open ? "open" : ""}"><button class="grphead" data-act="toggle" data-id="${g.id}">${CHEV}<span class="gname">${esc(g.name)}</span><span class="count">${list.length}</span></button>${open ? `<div class="grpbody">${list.length ? list.map(a => rowHTML(a, "route")).join("") : `<p class="hint">Aucune adresse dans ce secteur.</p>`}</div>` : ""}</section>`;
+  }).join("");
+}
+function renderTour() {
+  S.tour = S.tour.filter(byId);
+  const el = $("#tour"); if (!el) return;
+  const items = S.tour.map(byId);
+  $("#tcount").textContent = items.length ? "· " + items.length + " adresse" + (items.length > 1 ? "s" : "") : "";
+  el.innerHTML = items.length
+    ? items.map((a, i) => `<div class="trow"><span class="num">${i + 1}</span><button class="rowmain" data-act="edit" data-id="${a.id}"><b>${esc(street(a))}</b><small>${esc(place(a))}${a.note ? " · " + esc(a.note) : ""}</small>${winChip(a)}</button><button class="rm" data-act="untour" data-id="${a.id}" aria-label="Retirer">×</button></div>`).join("") + `<p class="hint">Dans l'ordre où tu les as ajoutées. L'appli choisira le meilleur ordre au démarrage.</p>`
+    : `<p class="hint">Ajoute des adresses avec le bouton + (ou la recherche) puis lance la route.</p>`;
+  const n = items.length;
+  $("#startbar").innerHTML = `<div class="startopts"><span>Départ à</span><input type="time" id="startat" value="${esc(S.startAt || Core.fmt(nowMin()))}">${S.startAt ? `<button class="btn" data-act="startnow">Maintenant</button>` : `<span>(maintenant)</span>`}</div><button class="go" data-act="start" ${n ? "" : "disabled"}>▶ Démarrer la route${n ? " (" + n + ")" : ""}</button>`;
+  $("#startat").addEventListener("change", e => { S.startAt = e.target.value || ""; save(); renderTour(); });
+}
+
+/* --- onglet Route : tournée en cours --- */
+function wazeUrl(a) {
+  return a.lat != null ? `https://waze.com/ul?ll=${a.lat},${a.lon}&navigate=yes&zoom=17` : `https://waze.com/ul?q=${encodeURIComponent(a.label)}&navigate=yes`;
+}
+function viewRun() {
+  const r = S.run, list = r.order.map(byId).filter(Boolean);
+  const nDone = list.filter(a => r.done[a.id]).length, next = list.find(a => !r.done[a.id]);
+  const allDone = list.length && nDone === list.length;
+  const rest = list.length - nDone, remTravel = Math.round(r.travel || 0);
+  main.innerHTML = `<div class="sum">
+    ${allDone ? `<div class="big">Tournée terminée 🎉</div><div class="l">${nDone} adresse${nDone > 1 ? "s" : ""} faite${nDone > 1 ? "s" : ""}</div>`
+      : `<div class="big">Fin estimée ${Core.fmt(r.finish)}</div><div class="l">${nDone}/${list.length} faites · ${rest} restante${rest > 1 ? "s" : ""} · ${Math.floor(remTravel / 60) ? Math.floor(remTravel / 60) + " h " : ""}${remTravel % 60} min de route${r.late > 0.5 ? " · ⚠ retard prévu" : ""}</div>`}
+    <div class="sbar"><i style="width:${list.length ? Math.round(nDone / list.length * 100) : 0}%"></i></div>
+    ${r.approx ? `<div class="l">Estimation hors ligne (à vol d'oiseau) : les heures sont approximatives.</div>` : ""}
+    <div class="acts">${allDone ? `<button class="btn green" data-act="finish">Nouvelle tournée</button>` : `<button class="btn" data-act="recalc">↻ Recalculer</button><button class="btn" data-act="stoprun">Arrêter</button>`}</div></div>
+    ${list.map((a, i) => runCard(a, i, next)).join("")}
+    ${allDone ? "" : `<p class="hint">« Fait » met à jour les heures des adresses suivantes. « Recalculer » cherche à nouveau le meilleur ordre depuis ta position.</p>`}`;
+}
+function runCard(a, i, next) {
+  const r = S.run, e = r.eta[a.id] || { arr: 0, wait: 0, late: 0, tt: 0 }, done = !!r.done[a.id], isNext = next && next.id === a.id;
+  const phys = e.arr - e.wait;
+  return `<article class="stop ${done ? "done" : isNext ? "next" : ""}"><div class="badge">${i + 1}</div><div class="sbody">
+    ${isNext ? `<span class="tag">PROCHAIN</span>` : ""}
+    <b>${esc(street(a))}</b><small>${esc(place(a))}${a.note ? " · " + esc(a.note) : ""}</small>
+    ${done ? `<div class="meta ok">✓ Fait à ${tsHHMM(r.done[a.id])}</div>` : `
+      <div class="meta"><span class="eta">Arrivée ${Core.fmt(phys)}</span> · ${Math.round(e.tt)} min de route</div>
+      <div class="meta sub">Créneau : ${winTxt(a) || "sans horaire"}</div>
+      ${e.late > 0.5 ? `<div class="warn bad">⚠ En retard de ${Math.round(e.late)} min</div>` : e.wait > 0.5 ? `<div class="warn wait">⏳ Attendre ${Math.round(e.wait)} min : passage à ${Core.fmt(e.arr)}</div>` : ""}`}
+    <div class="actions">${done ? `<button class="btn ghost" data-act="undo" data-id="${a.id}">Annuler</button>` : `<a class="btn waze" href="${wazeUrl(a)}">🧭 GPS Waze</a><button class="btn green" data-act="done" data-id="${a.id}">✓ Fait</button>`}</div>
+  </div></article>`;
+}
+
+/* --- onglet Adresses --- */
+function viewAddr() {
+  main.innerHTML = `<div class="bar"><button class="btn primary" data-act="newgroup">＋ Nouveau secteur</button></div><div id="agroups"></div>`;
+  renderAGroups();
+}
+function renderAGroups() {
+  const el = $("#agroups"); if (!el) return;
+  if (!S.groups.length) { el.innerHTML = `<p class="hint">Crée un secteur (ex. Heillecourt, Houdemont, Nancy), puis ajoute-y tes adresses avec leurs horaires de passage. Elles seront retrouvées dans l'onglet Route.</p>`; return; }
+  el.innerHTML = S.groups.map(g => {
+    const list = S.addresses.filter(a => a.groupId === g.id), open = !!S.openA[g.id];
+    return `<section class="grp ${open ? "open" : ""}"><div style="display:flex;align-items:center"><button class="grphead" data-act="atoggle" data-id="${g.id}" style="flex:1">${CHEV}<span class="gname">${esc(g.name)}</span><span class="count">${list.length}</span></button><button class="more" data-act="editgroup" data-id="${g.id}" aria-label="Modifier le secteur" style="width:44px;height:44px;color:var(--muted);font-size:22px">⋯</button></div>${open ? `<div class="grpbody">${list.map(a => rowHTML(a, "addr")).join("")}<button class="btn big" data-act="addhere" data-id="${g.id}">＋ Ajouter une adresse ici</button></div>` : ""}</section>`;
+  }).join("");
+}
+
+/* ---------- fenêtres ---------- */
+function sheet(title, body, onMount) {
+  closeSheet();
+  const el = document.createElement("div"); el.className = "overlay";
+  el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="shead"><h3>${esc(title)}</h3><button class="x" data-act="closesheet" aria-label="Fermer">×</button></div><div>${body}</div></div>`;
+  el.addEventListener("click", e => { if (e.target === el) closeSheet(); });
+  $("#sheetRoot").appendChild(el);
+  if (onMount) onMount(el);
+  return el;
+}
+function closeSheet() { $("#sheetRoot").innerHTML = ""; }
+function hasTimeError(from, to) { return from && to && Core.toMin(from) >= Core.toMin(to); }
+
+function openAddressSheet(o) {
+  const edit = o.id ? byId(o.id) : null;
+  if (o.id && !edit) return;
+  const src = edit || o.feature;
+  const gid = edit ? edit.groupId : (o.groupId || (findGroup(src.city) || {}).id || "");
+  const body = `<div class="addrline"><b>${esc(src.name || src.label)}</b><small>${esc(place(src))}</small></div>
+  <label>Nom / info (client, code porte…)<input type="text" id="fnote" value="${esc(edit ? edit.note : "")}" placeholder="Facultatif" autocomplete="off"></label>
+  <label>Secteur<select id="fg">${S.groups.map(g => `<option value="${g.id}"${g.id === gid ? " selected" : ""}>${esc(g.name)}</option>`).join("")}<option value="__new"${gid ? "" : " selected"}>＋ Nouveau secteur…</option></select></label>
+  <input type="text" id="fgn" value="${esc(gid ? "" : src.city || "")}" placeholder="Nom du secteur" ${gid ? "hidden" : ""}>
+  <div class="two"><label>Passage de<div class="tf"><input type="time" id="ffrom" value="${esc(edit && edit.from || "")}"><button type="button" class="clr" data-clr="ffrom" aria-label="Effacer">×</button></div></label>
+  <label>à<div class="tf"><input type="time" id="fto" value="${esc(edit && edit.to || "")}"><button type="button" class="clr" data-clr="fto" aria-label="Effacer">×</button></div></label></div>
+  <p class="hint">Laisse vide si l'adresse n'a pas d'horaire précis.</p>
+  <button class="btn primary big" id="fsave">${edit ? "Enregistrer" : o.toTour ? "Enregistrer et ajouter à la tournée" : "Enregistrer"}</button>
+  ${edit ? `<button class="btn danger big" id="fdel">Supprimer cette adresse</button>` : ""}`;
+  sheet(edit ? "Modifier l'adresse" : "Nouvelle adresse", body, el => {
+    const fg = $("#fg", el), fgn = $("#fgn", el);
+    fg.addEventListener("change", () => { fgn.hidden = fg.value !== "__new"; if (!fgn.hidden) fgn.focus(); });
+    el.querySelectorAll("[data-clr]").forEach(b => b.addEventListener("click", () => { $("#" + b.dataset.clr, el).value = ""; }));
+    $("#fsave", el).addEventListener("click", () => {
+      const from = $("#ffrom", el).value, to = $("#fto", el).value;
+      if (hasTimeError(from, to)) { toast("L'heure de fin doit être après le début"); return; }
+      let g;
+      if (fg.value === "__new") {
+        const nm = fgn.value.trim() || src.city || "Sans nom";
+        g = findGroup(nm); if (!g) { g = { id: uid(), name: nm }; S.groups.push(g); }
+      } else g = grp(fg.value);
+      const note = $("#fnote", el).value.trim();
+      let a = edit;
+      if (a) Object.assign(a, { groupId: g.id, note, from, to });
+      else { a = { id: uid(), groupId: g.id, label: src.label, name: src.name, postcode: src.postcode, city: src.city, lat: src.lat, lon: src.lon, note, from, to }; S.addresses.push(a); }
+      if (o.toTour && !S.tour.includes(a.id)) S.tour.push(a.id);
+      S.open[g.id] = true; S.openA[g.id] = true; save(); closeSheet();
+      if (o.toTour) toast("Ajoutée à la tournée et rangée dans « " + g.name + " »"); else toast("Adresse enregistrée");
+      render();
+    });
+    const del = $("#fdel", el);
+    if (del) del.addEventListener("click", () => {
+      if (!confirm("Supprimer cette adresse ?")) return;
+      S.addresses = S.addresses.filter(x => x.id !== edit.id); S.tour = S.tour.filter(x => x !== edit.id);
+      save(); closeSheet(); render();
+    });
+  });
+}
+function openSearchSheet(groupId) {
+  sheet("Ajouter une adresse", `<input type="search" id="sq" placeholder="🔎  Numéro, rue, ville…" autocomplete="off" autocapitalize="off" autocorrect="off"><div class="suggbox" id="ssugg"></div>`, el => {
+    attachSearch($("#sq", el), $("#ssugg", el), { saved: false, onPick: it => { closeSheet(); openAddressSheet({ feature: it.feature, groupId }); } });
+    setTimeout(() => $("#sq", el).focus(), 60);
+  });
+}
+function openGroupSheet(id) {
+  const g = id ? grp(id) : null;
+  sheet(g ? "Modifier le secteur" : "Nouveau secteur", `<label>Nom du secteur<input type="text" id="gn" value="${esc(g ? g.name : "")}" placeholder="Ex. Heillecourt" autocomplete="off"></label><button class="btn primary big" id="gsave">${g ? "Enregistrer" : "Créer le secteur"}</button>${g ? `<button class="btn danger big" id="gdel">Supprimer le secteur et ses adresses</button>` : ""}`, el => {
+    setTimeout(() => $("#gn", el).focus(), 60);
+    $("#gsave", el).addEventListener("click", () => {
+      const nm = $("#gn", el).value.trim(); if (!nm) { toast("Donne un nom au secteur"); return; }
+      const ex = findGroup(nm);
+      if (ex && (!g || ex.id !== g.id)) { toast("Ce secteur existe déjà"); return; }
+      if (g) g.name = nm; else { const ng = { id: uid(), name: nm }; S.groups.push(ng); S.openA[ng.id] = true; }
+      save(); closeSheet(); render();
+    });
+    const d = $("#gdel", el);
+    if (d) d.addEventListener("click", () => {
+      const n = S.addresses.filter(a => a.groupId === g.id).length;
+      if (!confirm(`Supprimer « ${g.name} » et ses ${n} adresse(s) ?`)) return;
+      const gone = new Set(S.addresses.filter(a => a.groupId === g.id).map(a => a.id));
+      S.addresses = S.addresses.filter(a => a.groupId !== g.id); S.groups = S.groups.filter(x => x.id !== g.id); S.tour = S.tour.filter(x => !gone.has(x));
+      save(); closeSheet(); render();
+    });
+  });
+}
+function openSettings() {
+  const st = S.settings;
+  sheet("Réglages", `<label>Durée sur place par adresse (minutes)<input type="number" id="sv" inputmode="numeric" min="0" max="120" value="${+st.service}"></label>
+  <label>Point de départ<select id="sm"><option value="gps"${st.startMode === "gps" ? " selected" : ""}>Ma position (GPS)</option><option value="first"${st.startMode === "first" ? " selected" : ""}>Première adresse (sans trajet d'approche)</option></select></label>
+  <label>Marge de trajet (circulation, stationnement) en %<input type="number" id="mg" inputmode="numeric" min="0" max="100" value="${+st.margin}"></label>
+  <button class="btn primary big" id="ssave">Enregistrer</button>
+  <h2>Sauvegarde</h2><p class="hint">Copie ce texte pour garder tes adresses (ou les passer sur un autre téléphone), puis colle-le ici pour les restaurer.</p>
+  <textarea id="bk" spellcheck="false"></textarea>
+  <div class="bar"><button class="btn" id="bcopy">Copier</button><button class="btn" id="brest">Restaurer</button></div>
+  <button class="btn danger big" id="bclear">Tout effacer</button>`, el => {
+    $("#bk", el).value = JSON.stringify({ groups: S.groups, addresses: S.addresses, settings: S.settings });
+    $("#ssave", el).addEventListener("click", () => {
+      S.settings = { service: Math.max(0, +$("#sv", el).value || 0), startMode: $("#sm", el).value, margin: Math.max(0, +$("#mg", el).value || 0) };
+      save(); closeSheet(); toast("Réglages enregistrés");
+    });
+    $("#bcopy", el).addEventListener("click", async () => { const t = $("#bk", el); t.select(); try { await navigator.clipboard.writeText(t.value); toast("Copié"); } catch (e) { document.execCommand("copy"); toast("Copié"); } });
+    $("#brest", el).addEventListener("click", () => {
+      try {
+        const j = JSON.parse($("#bk", el).value);
+        if (!Array.isArray(j.groups) || !Array.isArray(j.addresses)) throw 0;
+        if (!confirm("Remplacer tes adresses actuelles par cette sauvegarde ?")) return;
+        S = Object.assign(def(), { groups: j.groups, addresses: j.addresses, settings: Object.assign(def().settings, j.settings || {}) });
+        save(); closeSheet(); render(); toast("Sauvegarde restaurée");
+      } catch (e) { toast("Texte de sauvegarde invalide"); }
+    });
+    $("#bclear", el).addEventListener("click", () => { if (!confirm("Tout effacer (secteurs, adresses, tournée) ?")) return; S = def(); save(); closeSheet(); render(); });
+  });
+}
+
+/* ---------- actions ---------- */
+const ACT = {
+  tab: id => { S.tab = id; save(); render(); main.scrollTop = 0; },
+  settings: openSettings,
+  closesheet: closeSheet,
+  toggle: id => { S.open[id] = !S.open[id]; save(); renderGroups(); },
+  atoggle: id => { S.openA[id] = !S.openA[id]; save(); renderAGroups(); },
+  tourtoggle: id => { if (S.tour.includes(id)) { S.tour = S.tour.filter(x => x !== id); save(); renderGroups(); renderTour(); } else addToTour(id); },
+  untour: id => { S.tour = S.tour.filter(x => x !== id); save(); renderGroups(); renderTour(); },
+  edit: id => openAddressSheet({ id }),
+  newgroup: () => openGroupSheet(),
+  editgroup: id => openGroupSheet(id),
+  addhere: id => openSearchSheet(id),
+  startnow: () => { S.startAt = ""; save(); renderTour(); },
+  start: startRun,
+  done: id => { S.run.done[id] = Date.now(); save(); refreshRun(false); },
+  undo: id => { delete S.run.done[id]; save(); refreshRun(false); },
+  recalc: () => refreshRun(true),
+  stoprun: () => { if (confirm("Arrêter la tournée en cours ? Tes adresses restent dans la tournée.")) { S.run = null; save(); render(); } },
+  finish: () => { S.run = null; S.tour = []; S.startAt = ""; save(); render(); }
+};
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const f = ACT[b.dataset.act]; if (f) f(b.dataset.id, b, e);
+});
+
+render();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body></html>
