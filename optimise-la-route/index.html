@@ -201,16 +201,42 @@ async function searchBAN(q, signal) {
   const near = all.filter(x => Core.hav(NANCY, x) <= NEAR_KM), far = all.filter(x => Core.hav(NANCY, x) > NEAR_KM);
   return near.concat(far).slice(0, 6);
 }
+/* noms d'entreprises, commerces… (OpenStreetMap via Photon) */
+async function searchPhoton(q, signal) {
+  const u = "https://photon.komoot.io/api/?q=" + encodeURIComponent(q) + "&limit=12&lang=fr&lat=" + NANCY.lat + "&lon=" + NANCY.lon;
+  const r = await fetch(u, { signal });
+  if (!r.ok) throw new Error("photon");
+  const j = await r.json();
+  const out = [];
+  (j.features || []).forEach(f => {
+    const p = f.properties || {};
+    if (p.countrycode && p.countrycode !== "FR") return;
+    if (!p.name || !p.street || !p.city) return;           /* il faut un nom d'établissement et une vraie adresse */
+    if (["highway", "place", "boundary", "waterway", "natural"].includes(p.osm_key)) return;
+    const line = ((p.housenumber ? p.housenumber + " " : "") + p.street).trim();
+    out.push({ biz: p.name, note: p.name, label: line + " " + (p.postcode || "") + " " + p.city, name: line, postcode: p.postcode || "", city: p.city, lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0] });
+  });
+  return out;
+}
+/* adresses + entreprises ; les noms d'entreprise passent devant si la recherche ne commence pas par un numéro */
+async function searchPlaces(q, signal) {
+  const [a, b] = await Promise.allSettled([searchBAN(q, signal), searchPhoton(q, signal)]);
+  if (a.status === "rejected" && b.status === "rejected") throw a.reason;
+  const addr = a.status === "fulfilled" ? a.value : [], biz = b.status === "fulfilled" ? b.value : [];
+  const all = /^\s*\d/.test(q) ? addr.concat(biz) : biz.slice(0, 4).concat(addr, biz.slice(4));
+  const near = all.filter(x => Core.hav(NANCY, x) <= NEAR_KM), far = all.filter(x => Core.hav(NANCY, x) > NEAR_KM);
+  return near.concat(far).slice(0, 8);
+}
 function attachSearch(input, box, opt) {
   let timer, ctl, seq = 0, items = [];
   function paint(local, res, state) {
     items = [];
     let h = "";
     local.forEach(a => { items.push({ saved: a }); h += `<button class="sg saved" data-k="${items.length - 1}"><span class="ic">★</span><span><b>${esc(street(a))}</b><small>${esc(place(a))}${grp(a.groupId) ? " · " + esc(grp(a.groupId).name) : ""} · enregistrée</small></span></button>`; });
-    (res || []).forEach(f => { if (S.addresses.some(a => norm(a.label) === norm(f.label))) return; items.push({ feature: f }); h += `<button class="sg" data-k="${items.length - 1}"><span class="ic">📍</span><span><b>${esc(f.name)}</b><small>${esc(f.postcode + " " + f.city)}</small></span></button>`; });
+    (res || []).forEach(f => { if (S.addresses.some(a => norm(a.label) === norm(f.label))) return; items.push({ feature: f }); h += `<button class="sg" data-k="${items.length - 1}"><span class="ic">${f.biz ? "🏢" : "📍"}</span><span><b>${esc(f.biz || f.name)}</b><small>${f.biz ? esc(f.name + " · ") : ""}${esc(f.postcode + " " + f.city)}</small></span></button>`; });
     if (state === "loading") h += `<div class="sgmsg">Recherche…</div>`;
     else if (state === "offline") h += `<div class="sgmsg">Pas de connexion : seules les adresses enregistrées sont proposées.</div>`;
-    else if (!items.length) h += `<div class="sgmsg">Aucune adresse trouvée. Ajoute le numéro et la ville (ex. « 12 rue Stanislas Nancy »).</div>`;
+    else if (!items.length) h += `<div class="sgmsg">Aucun résultat. Essaie le nom de l'entreprise, ou le numéro, la rue et la ville (ex. « 12 rue Stanislas Nancy »).</div>`;
     box.innerHTML = h;
   }
   input.addEventListener("input", () => {
@@ -223,9 +249,9 @@ function attachSearch(input, box, opt) {
     if (q.length < 3) { paint(local, [], ""); return; }
     timer = setTimeout(async () => {
       if (ctl) ctl.abort(); ctl = new AbortController();
-      try { const res = await searchBAN(q, ctl.signal); if (my === seq) paint(local, res, ""); }
+      try { const res = await searchPlaces(q, ctl.signal); if (my === seq) paint(local, res, ""); }
       catch (e) { if (e.name !== "AbortError" && my === seq) paint(local, [], "offline"); }
-    }, 250);
+    }, 350);
   });
   box.addEventListener("click", e => {
     const b = e.target.closest("[data-k]"); if (!b) return;
@@ -340,7 +366,7 @@ function rowHTML(a, mode) {
 
 /* --- onglet Route : préparation --- */
 function viewPlan() {
-  main.innerHTML = `<div class="searchwrap"><input id="q" type="search" placeholder="🔎  Rechercher / ajouter une adresse" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="search"><div id="sugg"></div></div>
+  main.innerHTML = `<div class="searchwrap"><input id="q" type="search" placeholder="🔎  Adresse ou nom d'entreprise" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="search"><div id="sugg"></div></div>
   <h2>Secteurs</h2><div id="groups"></div>
   <h2>Ma tournée <span id="tcount"></span></h2><div id="tour"></div>
   <div class="startbar" id="startbar"></div>`;
@@ -515,7 +541,7 @@ function openAddressSheet(o) {
   const src = edit || o.feature;
   const gid = edit ? edit.groupId : (o.groupId || (findGroup(src.city) || {}).id || "");
   const body = `<div class="addrline"><b>${esc(src.name || src.label)}</b><small>${esc(place(src))}</small></div>
-  <label>Nom / info (client, code porte…)<input type="text" id="fnote" value="${esc(edit ? edit.note : "")}" placeholder="Facultatif" autocomplete="off"></label>
+  <label>Nom / info (client, code porte…)<input type="text" id="fnote" value="${esc(edit ? edit.note : (o.feature && o.feature.note) || "")}" placeholder="Facultatif" autocomplete="off"></label>
   <label>Secteur<select id="fg">${S.groups.map(g => `<option value="${g.id}"${g.id === gid ? " selected" : ""}>${esc(g.name)}</option>`).join("")}<option value="__new"${gid ? "" : " selected"}>＋ Nouveau secteur…</option></select></label>
   <input type="text" id="fgn" value="${esc(gid ? "" : src.city || "")}" placeholder="Nom du secteur" ${gid ? "hidden" : ""}>
   <div class="two"><label>Passage de<div class="tf"><input type="time" id="ffrom" value="${esc(edit && edit.from || "")}"><button type="button" class="clr" data-clr="ffrom" aria-label="Effacer">×</button></div></label>
