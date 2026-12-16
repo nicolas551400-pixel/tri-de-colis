@@ -1,5 +1,5 @@
-const C="optimise-route-3";
-const F=["./","index.html","core.js","manifest.webmanifest","icon-180.png","icon-512.png"];
+const C="optimise-route-4";
+const F=["./","index.html","core.js","leaflet.js","leaflet.css","manifest.webmanifest","icon-180.png","icon-512.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("optimise-route-")&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 /* fichiers de l'appli : version en cache tout de suite, mise à jour en arrière-plan (prise en compte au prochain lancement) ; les recherches d'adresses et de trajets passent par internet */
