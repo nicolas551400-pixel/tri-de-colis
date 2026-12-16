@@ -147,7 +147,7 @@ input[type=time]{min-width:0}
 "use strict";
 /* ---------- données ---------- */
 const LS = "optimise-la-route-v1";
-const def = () => ({ groups: [], addresses: [], tour: [], run: null, open: {}, openA: {}, startAt: "", tab: "route", settings: { service: 5, startMode: "gps", margin: 15 } });
+const def = () => ({ groups: [], addresses: [], tour: [], run: null, open: {}, openA: {}, startAt: "", tab: "route", settings: { service: 5, startMode: "gps", margin: 15, endOn: true, endName: "FedEx", endLabel: "2 Rue François Jacob 54320 Maxéville", endLat: null, endLon: null } });
 function load() {
   try {
     const j = JSON.parse(localStorage.getItem(LS));
@@ -256,18 +256,25 @@ async function plan(ids, origin, t0, opt) {
   for (const a of as) {
     if (a.lat == null) { try { const r = await searchBAN(a.label); if (r[0]) { a.lat = r[0].lat; a.lon = r[0].lon; save(); } } catch (e) {} }
   }
+  const st = S.settings; let endPt = null;
+  if (st.endOn && st.endLabel) {
+    if (st.endLat == null) { try { const r = await searchBAN(st.endLabel); if (r[0]) { st.endLat = r[0].lat; st.endLon = r[0].lon; save(); } } catch (e) {} }
+    if (st.endLat != null) endPt = { lat: st.endLat, lon: st.endLon };
+  }
   const pts = []; if (origin) pts.push(origin);
   as.forEach(a => pts.push(a.lat != null ? { lat: a.lat, lon: a.lon } : null));
+  if (endPt) pts.push(endPt);
   const { M, approx } = await travelMatrix(pts);
   const off = origin ? 1 : 0, n = as.length;
   const D = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => M[i + off][j + off]));
   const O = origin ? Array.from({ length: n }, (_, j) => M[0][j + off]) : null;
-  const ctx = { stops, D, O, t0 };
+  const E = endPt ? as.map((_, i) => M[i + off][n + off]) : null;
+  const ctx = { stops, D, O, E, t0 };
   const order = opt ? Core.optimize(ctx) : as.map((_, i) => i);
   const ev = Core.evaluate(order, ctx, true);
   const eta = {};
   ev.legs.forEach(l => { eta[ids[l.i]] = { arr: l.arr, wait: l.wait, late: l.late, tt: l.tt }; });
-  return { order: order.map(i => ids[i]), eta, finish: ev.finish, travel: ev.travel, late: ev.late, approx };
+  return { order: order.map(i => ids[i]), eta, finish: ev.finish, travel: ev.travel, late: ev.late, approx, end: endPt ? { name: st.endName || "Dépôt", label: st.endLabel, lat: endPt.lat, lon: endPt.lon, arr: ev.finish } : null };
 }
 async function startRun() {
   const ids = S.tour.filter(byId);
@@ -277,7 +284,7 @@ async function startRun() {
     const t0 = S.startAt ? Core.toMin(S.startAt) : nowMin();
     const origin = S.settings.startMode === "gps" ? await getPos() : null;
     const r = await plan(ids, origin, t0, true);
-    S.run = { startedAt: Date.now(), t0, order: r.order, eta: r.eta, done: {}, approx: r.approx, finish: r.finish, travel: r.travel, late: r.late, gps: !!origin };
+    S.run = { startedAt: Date.now(), t0, order: r.order, eta: r.eta, done: {}, approx: r.approx, finish: r.finish, travel: r.travel, late: r.late, gps: !!origin, end: r.end };
     S.tab = "route"; save();
   } catch (e) { toast("Erreur de calcul, réessaie"); }
   unbusy(); render();
@@ -296,7 +303,7 @@ async function refreshRun(optimize) {
     if (!origin && !last && r.gps) origin = await getPos();
     const res = await plan(remaining, origin, nowMin(), optimize);
     r.order = doneIds.concat(res.order);
-    Object.assign(r.eta, res.eta); r.finish = res.finish; r.travel = res.travel; r.late = res.late; r.approx = res.approx;
+    Object.assign(r.eta, res.eta); r.finish = res.finish; r.travel = res.travel; r.late = res.late; r.approx = res.approx; r.end = res.end;
     save();
   } catch (e) { toast("Erreur de calcul"); }
   unbusy(); render();
@@ -367,12 +374,17 @@ function viewRun() {
   const rest = list.length - nDone, remTravel = Math.round(r.travel || 0);
   main.innerHTML = `<div class="sum">
     ${allDone ? `<div class="big">Tournée terminée 🎉</div><div class="l">${nDone} adresse${nDone > 1 ? "s" : ""} faite${nDone > 1 ? "s" : ""}</div>`
-      : `<div class="big">Fin estimée ${Core.fmt(r.finish)}</div><div class="l">${nDone}/${list.length} faites · ${rest} restante${rest > 1 ? "s" : ""} · ${Math.floor(remTravel / 60) ? Math.floor(remTravel / 60) + " h " : ""}${remTravel % 60} min de route${r.late > 0.5 ? " · ⚠ retard prévu" : ""}</div>`}
+      : `<div class="big">${r.end ? "Retour " + esc(r.end.name) + " " : "Fin estimée "}${Core.fmt(r.finish)}</div><div class="l">${nDone}/${list.length} faites · ${rest} restante${rest > 1 ? "s" : ""} · ${Math.floor(remTravel / 60) ? Math.floor(remTravel / 60) + " h " : ""}${remTravel % 60} min de route${r.late > 0.5 ? " · ⚠ retard prévu" : ""}</div>`}
     <div class="sbar"><i style="width:${list.length ? Math.round(nDone / list.length * 100) : 0}%"></i></div>
     ${r.approx ? `<div class="l">Estimation hors ligne (à vol d'oiseau) : les heures sont approximatives.</div>` : ""}
     <div class="acts">${allDone ? `<button class="btn green" data-act="finish">Nouvelle tournée</button>` : `<button class="btn" data-act="recalc">↻ Recalculer</button><button class="btn" data-act="stoprun">Arrêter</button>`}</div></div>
     ${list.map((a, i) => runCard(a, i, next)).join("")}
+    ${r.end ? endCard(r.end, !!next) : ""}
     ${allDone ? "" : `<p class="hint">« Fait » met à jour les heures des adresses suivantes. « Recalculer » cherche à nouveau le meilleur ordre depuis ta position.</p>`}`;
+}
+function endCard(e, pending) {
+  const url = `https://waze.com/ul?ll=${e.lat},${e.lon}&navigate=yes&zoom=17`;
+  return `<article class="stop ${pending ? "" : "next"}"><div class="badge" style="background:#444d70">🏁</div><div class="sbody"><b>Retour ${esc(e.name)}</b><small>${esc(e.label)}</small><div class="meta"><span class="eta">Arrivée ${Core.fmt(e.arr)}</span></div><div class="actions"><a class="btn waze" href="${url}">🧭 GPS Waze</a></div></div></article>`;
 }
 function runCard(a, i, next) {
   const r = S.run, e = r.eta[a.id] || { arr: 0, wait: 0, late: 0, tt: 0 }, done = !!r.done[a.id], isNext = next && next.id === a.id;
@@ -490,6 +502,9 @@ function openSettings() {
   sheet("Réglages", `<label>Durée sur place par adresse (minutes)<input type="number" id="sv" inputmode="numeric" min="0" max="120" value="${+st.service}"></label>
   <label>Point de départ<select id="sm"><option value="gps"${st.startMode === "gps" ? " selected" : ""}>Ma position (GPS)</option><option value="first"${st.startMode === "first" ? " selected" : ""}>Première adresse (sans trajet d'approche)</option></select></label>
   <label>Marge de trajet (circulation, stationnement) en %<input type="number" id="mg" inputmode="numeric" min="0" max="100" value="${+st.margin}"></label>
+  <label>Finir la tournée au dépôt<select id="eo"><option value="1"${st.endOn ? " selected" : ""}>Oui</option><option value="0"${st.endOn ? "" : " selected"}>Non</option></select></label>
+  <label>Nom du dépôt<input type="text" id="en" value="${esc(st.endName)}" autocomplete="off"></label>
+  <label>Adresse du dépôt<input type="text" id="el" value="${esc(st.endLabel)}" autocomplete="off"></label>
   <button class="btn primary big" id="ssave">Enregistrer</button>
   <h2>Sauvegarde</h2><p class="hint">Copie ce texte pour garder tes adresses (ou les passer sur un autre téléphone), puis colle-le ici pour les restaurer.</p>
   <textarea id="bk" spellcheck="false"></textarea>
@@ -497,7 +512,9 @@ function openSettings() {
   <button class="btn danger big" id="bclear">Tout effacer</button>`, el => {
     $("#bk", el).value = JSON.stringify({ groups: S.groups, addresses: S.addresses, settings: S.settings });
     $("#ssave", el).addEventListener("click", () => {
-      S.settings = { service: Math.max(0, +$("#sv", el).value || 0), startMode: $("#sm", el).value, margin: Math.max(0, +$("#mg", el).value || 0) };
+      const nl = $("#el", el).value.trim(), moved = nl !== S.settings.endLabel;
+      S.settings = Object.assign({}, S.settings, { service: Math.max(0, +$("#sv", el).value || 0), startMode: $("#sm", el).value, margin: Math.max(0, +$("#mg", el).value || 0), endOn: $("#eo", el).value === "1", endName: $("#en", el).value.trim() || "Dépôt", endLabel: nl });
+      if (moved) { S.settings.endLat = null; S.settings.endLon = null; }
       save(); closeSheet(); toast("Réglages enregistrés");
     });
     $("#bcopy", el).addEventListener("click", async () => { const t = $("#bk", el); t.select(); try { await navigator.clipboard.writeText(t.value); toast("Copié"); } catch (e) { document.execCommand("copy"); toast("Copié"); } });

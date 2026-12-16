@@ -31,7 +31,7 @@
   var LATE = 30; /* 1 minute de retard coûte autant que 30 minutes de route */
 
   /*
-    ctx = { stops:[{from,to,service}], D:[[min]], O:[min]|null, t0:min }
+    ctx = { stops:[{from,to,service}], D:[[min]], O:[min]|null, E:[min]|null (trajet retour vers le point d'arrivée), t0:min }
     from / to = créneau en minutes (ou null), service = durée sur place en minutes
     D[i][j] = trajet de i vers j, O[j] = trajet du point de départ vers j
   */
@@ -48,7 +48,9 @@
       if (keep) legs.push({ i: i, tt: tt, arr: arr, wait: w, late: l, dep: dep });
       t = dep; prev = i;
     }
-    return { cost: (t - ctx.t0) + late * LATE, finish: t, travel: travel, wait: wait, late: late, legs: legs };
+    var back = 0;
+    if (ctx.E && prev >= 0) { back = ctx.E[prev]; t += back; travel += back; }
+    return { cost: (t - ctx.t0) + late * LATE, finish: t, travel: travel, wait: wait, late: late, back: back, legs: legs };
   }
 
   function rng(seed) {
@@ -126,7 +128,11 @@
       if (++nodes > 3e6) return;
       var base = (t - ctx.t0) + late * LATE;
       if (base >= bc - 1e-9) return;
-      if (ord.length === n) { bc = base; best = ord.slice(); return; }
+      if (ord.length === n) {
+        var fin = base + (ctx.E ? ctx.E[prev] : 0);
+        if (fin < bc - 1e-9) { bc = fin; best = ord.slice(); }
+        return;
+      }
       for (var i = 0; i < n; i++) {
         if (used[i]) continue;
         var s = ctx.stops[i];
