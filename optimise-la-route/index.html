@@ -168,7 +168,14 @@ function load() {
   return def();
 }
 let S = load();
-function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+/* double sauvegarde (mémoire du navigateur + base IndexedDB) et demande de stockage durable */
+const idb = {
+  open() { return new Promise((res, rej) => { const r = indexedDB.open("olr", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async set(v) { try { const db = await this.open(); db.transaction("kv", "readwrite").objectStore("kv").put(v, "state"); } catch (e) {} },
+  async get() { try { const db = await this.open(); return await new Promise(res => { const q = db.transaction("kv").objectStore("kv").get("state"); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch (e) { return null; } }
+};
+function save() { const j = JSON.stringify(S); try { localStorage.setItem(LS, j); } catch (e) {} idb.set(j); }
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 if (S.run && Date.now() - S.run.startedAt > 18 * 3600e3) { S.run = null; save(); }
 
 const $ = (s, r) => (r || document).querySelector(s);
@@ -666,6 +673,14 @@ document.addEventListener("click", e => {
 });
 
 render();
+if (!S.addresses.length && !S.groups.length) {
+  idb.get().then(v => {
+    try {
+      const j = JSON.parse(v);
+      if (j && Array.isArray(j.addresses) && j.addresses.length) { const d = def(); S = Object.assign(d, j); S.settings = Object.assign(d.settings, j.settings || {}); try { localStorage.setItem(LS, v); } catch (e) {} render(); toast("Tes adresses ont été retrouvées"); }
+    } catch (e) {}
+  });
+}
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body></html>
