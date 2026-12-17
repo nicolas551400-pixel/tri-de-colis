@@ -1,0 +1,1 @@
+Modèle de langue française tessdata (Apache License 2.0), via le paquet @tesseract.js-data/fra.

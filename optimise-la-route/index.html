@@ -125,7 +125,7 @@ input[type=time]{min-width:0}
 .addrline{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:6px}
 .addrline b{display:block}.addrline small{color:var(--muted)}
 .busy{position:fixed;inset:0;z-index:80;background:rgba(3,5,12,.78);display:grid;place-items:center;text-align:center}
-.busy div{background:#121830;border:1px solid var(--line);border-radius:18px;padding:22px 26px;font-weight:700}
+.busy>div{background:#121830;border:1px solid var(--line);border-radius:18px;padding:22px 26px;font-weight:700}
 ..pin{width:34px;height:34px;min-width:34px;box-sizing:border-box;line-height:1;overflow:hidden;border-radius:50%;border:4px solid #2e3752;border-top-color:var(--orange);margin:0 auto 12px;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 main.mapmode{padding:6px 0 0;overflow:hidden;display:flex}
@@ -137,6 +137,22 @@ main.mapmode{padding:6px 0 0;overflow:hidden;display:flex}
 .pin.next{background:var(--orange);color:#1a0d00}.pin.done{background:var(--green)}.pin.depot{background:#444d70;font-size:14px}
 .leaflet-popup-content{color:#0b0f1a;font-family:var(--font);font-size:14px;line-height:1.4;margin:12px 14px}
 .leaflet-popup-content a{color:#0a63c9;font-weight:700}
+.grip{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--muted);background:#222b4a;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.bcol{display:flex;flex-direction:column;align-items:center;gap:8px;flex:none}
+.trow .grip{margin-left:2px}
+.dragging{position:relative;z-index:30;box-shadow:0 12px 32px rgba(0,0,0,.65);opacity:.97;transition:none!important;border-color:var(--orange)!important}
+.searchrow{display:flex;gap:8px}.searchrow input{flex:1;min-width:0}
+.cam{flex:none;width:48px;height:48px;border-radius:14px;background:var(--blue);font-size:22px;display:grid;place-items:center}
+.seg{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13px;color:var(--muted)}
+.seg button{height:34px;border-radius:10px;padding:0 12px;background:#222b4a;color:var(--muted);font-weight:700;font-size:13px}
+.seg button.on{background:var(--blue);color:#fff}
+.scanner{position:fixed;inset:0;z-index:70;background:#000;display:flex;flex-direction:column}
+.scanner video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}
+.scanhint{position:absolute;left:12px;right:12px;top:max(14px,env(safe-area-inset-top));background:rgba(11,15,26,.82);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700;text-align:center}
+.scanbar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px max(18px,env(safe-area-inset-bottom));background:#05070d}
+.scanbar .btn{min-width:104px;min-height:48px;font-size:15px}
+.shutter{width:76px;height:76px;border-radius:50%;background:#fff;border:6px solid #8a93b5;box-shadow:0 0 0 3px #05070d inset}
+.shutter:active{background:var(--orange)}
 #toast{position:fixed;left:50%;top:max(78px,calc(env(safe-area-inset-top) + 70px));transform:translateX(-50%);background:#e9edff;color:#0b0f1a;font-weight:700;border-radius:99px;padding:10px 18px;z-index:90;max-width:86vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s}
 #toast.show{opacity:1}
 </style>
@@ -157,7 +173,7 @@ main.mapmode{padding:6px 0 0;overflow:hidden;display:flex}
 "use strict";
 /* ---------- données ---------- */
 const LS = "optimise-la-route-v1";
-const def = () => ({ groups: [], addresses: [], tour: [], run: null, open: {}, openA: {}, startAt: "", tab: "route", settings: { service: 5, startMode: "gps", margin: 15, endOn: true, endName: "FedEx", endLabel: "2 Rue François Jacob 54320 Maxéville", endLat: null, endLon: null } });
+const def = () => ({ groups: [], addresses: [], tour: [], run: null, open: {}, openA: {}, startAt: "", keepOrder: false, tab: "route", settings: { service: 5, startMode: "gps", margin: 15, endOn: true, endName: "FedEx", endLabel: "2 Rue François Jacob 54320 Maxéville", endLat: null, endLon: null } });
 function load() {
   try {
     const j = JSON.parse(localStorage.getItem(LS));
@@ -193,11 +209,14 @@ const winTxt = a => a.from && a.to ? a.from + " – " + a.to : a.from ? "dès " 
 const winChip = a => { const w = winTxt(a); return w ? `<span class="win">🕐 ${esc(w)}</span>` : `<span class="win none">Sans horaire</span>`; };
 const CHEV = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`;
 function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2300); }
-function busy(msg) { unbusy(); const d = document.createElement("div"); d.className = "busy"; d.id = "busy"; d.innerHTML = `<div><div class="spin"></div>${esc(msg)}</div>`; document.body.appendChild(d); }
+function busy(msg) { unbusy(); const d = document.createElement("div"); d.className = "busy"; d.id = "busy"; d.innerHTML = `<div><div class="spin"></div><span id="busytxt">${esc(msg)}</span></div>`; document.body.appendChild(d); }
+function setBusy(msg) { const t = $("#busytxt"); if (t) t.textContent = msg; }
 function unbusy() { const b = $("#busy"); if (b) b.remove(); }
 
 /* ---------- recherche d'adresses (Base Adresse Nationale, gratuite) ---------- */
 const NANCY = { lat: 48.6921, lon: 6.1844 }, NEAR_KM = 35;
+let scanNote = ""; /* nom lu sur une photo, proposé dans la fiche de l'adresse */
+const withNote = f => { const n = scanNote; scanNote = ""; return n && !f.biz && !f.note ? Object.assign({}, f, { note: n }) : f; };
 async function searchBAN(q, signal) {
   /* on demande plus de résultats, puis Nancy et alentours (35 km) passent devant */
   const u = "https://api-adresse.data.gouv.fr/search/?q=" + encodeURIComponent(q) + "&limit=15&autocomplete=1&lat=" + NANCY.lat + "&lon=" + NANCY.lon;
@@ -246,7 +265,8 @@ function attachSearch(input, box, opt) {
     else if (!items.length) h += `<div class="sgmsg">Aucun résultat. Essaie le nom de l'entreprise, ou le numéro, la rue et la ville (ex. « 12 rue Stanislas Nancy »).</div>`;
     box.innerHTML = h;
   }
-  input.addEventListener("input", () => {
+  input.addEventListener("input", ev => {
+    if (ev && ev.isTrusted) scanNote = "";
     clearTimeout(timer);
     const q = input.value.trim();
     if (q.length < 2) { box.innerHTML = ""; seq++; return; }
@@ -330,17 +350,17 @@ async function startRun() {
   try {
     const t0 = S.startAt ? Core.toMin(S.startAt) : nowMin();
     const origin = S.settings.startMode === "gps" ? await getPos() : null;
-    const r = await plan(ids, origin, t0, true);
-    S.run = { startedAt: Date.now(), t0, order: r.order, eta: r.eta, done: {}, approx: r.approx, finish: r.finish, travel: r.travel, late: r.late, gps: !!origin, end: r.end };
+    const r = await plan(ids, origin, t0, !S.keepOrder);
+    S.run = { startedAt: Date.now(), t0, order: r.order, eta: r.eta, done: {}, approx: r.approx, finish: r.finish, travel: r.travel, late: r.late, gps: !!origin, end: r.end, manual: !!S.keepOrder };
     S.tab = "route"; save();
   } catch (e) { toast("Erreur de calcul, réessaie"); }
   unbusy(); render();
 }
-async function refreshRun(optimize) {
+async function refreshRun(optimize, quiet) {
   const r = S.run; if (!r) return;
   const remaining = r.order.filter(id => !r.done[id] && byId(id));
   if (!remaining.length) { render(); return; }
-  busy(optimize ? "Recalcul du trajet…" : "Mise à jour des heures…");
+  if (!quiet) busy(optimize ? "Recalcul du trajet…" : "Mise à jour des heures…");
   try {
     const doneIds = r.order.filter(id => r.done[id] && byId(id));
     const last = doneIds.slice().sort((a, b) => r.done[b] - r.done[a])[0];
@@ -350,7 +370,7 @@ async function refreshRun(optimize) {
     if (!origin && !last && r.gps) origin = await getPos();
     const res = await plan(remaining, origin, nowMin(), optimize);
     r.order = doneIds.concat(res.order);
-    Object.assign(r.eta, res.eta); r.finish = res.finish; r.travel = res.travel; r.late = res.late; r.approx = res.approx; r.end = res.end;
+    Object.assign(r.eta, res.eta); r.finish = res.finish; r.travel = res.travel; r.late = res.late; r.approx = res.approx; r.end = res.end; if (optimize) r.manual = false;
     save();
   } catch (e) { toast("Erreur de calcul"); }
   unbusy(); render();
@@ -373,7 +393,7 @@ function rowHTML(a, mode) {
 
 /* --- onglet Route : préparation --- */
 function viewPlan() {
-  main.innerHTML = `<div class="searchwrap"><input id="q" type="search" placeholder="🔎  Adresse ou nom d'entreprise" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="search"><div id="sugg"></div></div>
+  main.innerHTML = `<div class="searchwrap"><div class="searchrow"><input id="q" type="search" placeholder="🔎  Adresse ou nom d'entreprise" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="search"><button class="cam" data-act="scan" aria-label="Scanner une adresse avec l'appareil photo">📷</button></div><div id="sugg"></div></div>
   <h2>Secteurs</h2><div id="groups"></div>
   <h2>Ma tournée <span id="tcount"></span></h2><div id="tour"></div>
   <div class="startbar" id="startbar"></div>`;
@@ -382,9 +402,10 @@ function viewPlan() {
     onPick: it => {
       if (it.saved) { addToTour(it.saved.id); return; }
       const ex = S.addresses.find(a => norm(a.label) === norm(it.feature.label));
-      if (ex) addToTour(ex.id); else openAddressSheet({ feature: it.feature, toTour: true });
+      if (ex) { scanNote = ""; addToTour(ex.id); } else openAddressSheet({ feature: withNote(it.feature), toTour: true });
     }
   });
+  sortable($("#tour"), ".trow", ids => { S.tour = ids; S.keepOrder = true; save(); renderTour(); toast("Ton ordre sera gardé au démarrage"); });
   renderGroups(); renderTour();
 }
 function addToTour(id) {
@@ -400,13 +421,14 @@ function renderGroups() {
     return `<section class="grp ${open ? "open" : ""}"><button class="grphead" data-act="toggle" data-id="${g.id}">${CHEV}<span class="gname">${esc(g.name)}</span><span class="count">${list.length}</span></button>${open ? `<div class="grpbody">${list.length ? list.map(a => rowHTML(a, "route")).join("") : `<p class="hint">Aucune adresse dans ce secteur.</p>`}</div>` : ""}</section>`;
   }).join("");
 }
+const GRIP = `<span class="grip" role="button" aria-label="Déplacer"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span>`;
 function renderTour() {
   S.tour = S.tour.filter(byId);
   const el = $("#tour"); if (!el) return;
   const items = S.tour.map(byId);
   $("#tcount").textContent = items.length ? "· " + items.length + " adresse" + (items.length > 1 ? "s" : "") : "";
   el.innerHTML = items.length
-    ? items.map((a, i) => `<div class="trow"><span class="num">${i + 1}</span><button class="rowmain" data-act="edit" data-id="${a.id}"><b>${esc(street(a))}</b><small>${esc(place(a))}${a.note ? " · " + esc(a.note) : ""}</small>${winChip(a)}</button><button class="rm" data-act="untour" data-id="${a.id}" aria-label="Retirer">×</button></div>`).join("") + `<p class="hint">Dans l'ordre où tu les as ajoutées. L'appli choisira le meilleur ordre au démarrage.</p>`
+    ? (items.length > 1 ? `<div class="seg"><span>Ordre :</span><button data-act="ordauto" class="${S.keepOrder ? "" : "on"}">Optimisé</button><button data-act="ordme" class="${S.keepOrder ? "on" : ""}">Le mien</button></div>` : "") + items.map((a, i) => `<div class="trow" data-id="${a.id}">${items.length > 1 ? GRIP : ""}<span class="num">${i + 1}</span><button class="rowmain" data-act="edit" data-id="${a.id}"><b>${esc(street(a))}</b><small>${esc(place(a))}${a.note ? " · " + esc(a.note) : ""}</small>${winChip(a)}</button><button class="rm" data-act="untour" data-id="${a.id}" aria-label="Retirer">×</button></div>`).join("") + `<p class="hint">${items.length > 1 ? "Glisse ≡ pour changer l'ordre. " : ""}${S.keepOrder ? "« Le mien » : ton ordre est gardé au démarrage." : "« Optimisé » : l'appli choisit le meilleur ordre au démarrage."}</p>`
     : `<p class="hint">Ajoute des adresses avec le bouton + (ou la recherche) puis lance la route.</p>`;
   const n = items.length;
   $("#startbar").innerHTML = `<div class="startopts"><span>Départ à</span><input type="time" id="startat" value="${esc(S.startAt || Core.fmt(nowMin()))}">${S.startAt ? `<button class="btn" data-act="startnow">Maintenant</button>` : `<span>(maintenant)</span>`}</div><button class="go" data-act="start" ${n ? "" : "disabled"}>▶ Démarrer la route${n ? " (" + n + ")" : ""}</button>`;
@@ -428,9 +450,12 @@ function viewRun() {
     <div class="sbar"><i style="width:${list.length ? Math.round(nDone / list.length * 100) : 0}%"></i></div>
     ${r.approx ? `<div class="l">Estimation hors ligne (à vol d'oiseau) : les heures sont approximatives.</div>` : ""}
     <div class="acts">${allDone ? `<button class="btn green" data-act="finish">Nouvelle tournée</button>` : `<button class="btn" data-act="recalc">↻ Recalculer</button><button class="btn" data-act="stoprun">Arrêter</button>`}</div></div>
-    ${list.map((a, i) => runCard(a, i, next)).join("")}
+    <div id="stops">${list.map((a, i) => runCard(a, i, next)).join("")}</div>
     ${r.end ? endCard(r.end, !!next) : ""}
-    ${allDone ? "" : `<p class="hint">« Fait » met à jour les heures des adresses suivantes. « Recalculer » cherche à nouveau le meilleur ordre depuis ta position.</p>`}`;
+    ${allDone ? "" : `<p class="hint">Glisse ≡ pour changer l'ordre des adresses restantes${r.manual ? " (ordre choisi par toi)" : ""}. « Fait » met à jour les heures. « Recalculer » cherche à nouveau le meilleur ordre depuis ta position.</p>`}`;
+  sortable($("#stops"), ".stop", ids => {
+    const r2 = S.run; r2.order = r2.order.filter(id => r2.done[id]).concat(ids); r2.manual = true; save(); refreshRun(false, true);
+  });
 }
 function endCard(e, pending) {
   const url = `https://waze.com/ul?ll=${e.lat},${e.lon}&navigate=yes&zoom=17`;
@@ -439,7 +464,7 @@ function endCard(e, pending) {
 function runCard(a, i, next) {
   const r = S.run, e = r.eta[a.id] || { arr: 0, wait: 0, late: 0, tt: 0 }, done = !!r.done[a.id], isNext = next && next.id === a.id;
   const phys = e.arr - e.wait;
-  return `<article class="stop ${done ? "done" : isNext ? "next" : ""}"><div class="badge">${i + 1}</div><div class="sbody">
+  return `<article class="stop ${done ? "done" : isNext ? "next" : ""}" data-id="${a.id}"><div class="bcol"><div class="badge">${i + 1}</div>${done ? "" : GRIP}</div><div class="sbody">
     ${isNext ? `<span class="tag">PROCHAIN</span>` : ""}
     <b>${esc(street(a))}</b><small>${esc(place(a))}${a.note ? " · " + esc(a.note) : ""}</small>
     ${done ? `<div class="meta ok">✓ Fait à ${tsHHMM(r.done[a.id])}</div>` : `
@@ -586,8 +611,8 @@ function openAddressSheet(o) {
   });
 }
 function openSearchSheet(groupId) {
-  sheet("Ajouter une adresse", `<input type="search" id="sq" placeholder="🔎  Numéro, rue, ville…" autocomplete="off" autocapitalize="off" autocorrect="off"><div class="suggbox" id="ssugg"></div>`, el => {
-    attachSearch($("#sq", el), $("#ssugg", el), { saved: false, onPick: it => { closeSheet(); openAddressSheet({ feature: it.feature, groupId }); } });
+  sheet("Ajouter une adresse", `<div class="searchrow"><input type="search" id="sq" placeholder="🔎  Adresse ou nom d'entreprise" autocomplete="off" autocapitalize="off" autocorrect="off"><button class="cam" data-act="scan" aria-label="Scanner une adresse avec l'appareil photo">📷</button></div><div class="suggbox" id="ssugg"></div>`, el => {
+    attachSearch($("#sq", el), $("#ssugg", el), { saved: false, onPick: it => { closeSheet(); openAddressSheet({ feature: withNote(it.feature), groupId }); } });
     setTimeout(() => $("#sq", el).focus(), 60);
   });
 }
@@ -646,6 +671,138 @@ function openSettings() {
   });
 }
 
+/* ---------- glisser-déposer ---------- */
+function sortable(container, itemSel, onDone) {
+  /* l'arrêt tenu suit le doigt ; les autres s'écartent ; l'ordre ne change qu'au lâcher (rien n'est déplacé dans la page pendant le glissement) */
+  container.addEventListener("pointerdown", e => {
+    const grip = e.target.closest(".grip");
+    if (!grip || !container.contains(grip)) return;
+    const item = grip.closest(itemSel); if (!item) return;
+    const items = [...container.querySelectorAll(itemSel)].filter(x => !x.classList.contains("done"));
+    const i0 = items.indexOf(item); if (i0 < 0) return;
+    e.preventDefault();
+    const sc0 = main.scrollTop;
+    const centers = items.map(x => { const r = x.getBoundingClientRect(); return r.top + r.height / 2 + sc0; });
+    const slot = item.getBoundingClientRect().height + (parseFloat(getComputedStyle(item).marginBottom) || 0);
+    const startY = e.clientY; let lastY = e.clientY, raf = 0, target = i0;
+    item.classList.add("dragging");
+    items.forEach(x => { if (x !== item) x.style.transition = "transform .12s"; });
+    try { grip.setPointerCapture(e.pointerId); } catch (_) {}
+    const frame = () => {
+      const mr = main.getBoundingClientRect(), z = 80;
+      if (lastY < mr.top + z) main.scrollTop -= 3 + 11 * Math.min(1, (mr.top + z - lastY) / z);
+      else if (lastY > mr.bottom - z) main.scrollTop += 3 + 11 * Math.min(1, (lastY - (mr.bottom - z)) / z);
+      const dy = lastY - startY + (main.scrollTop - sc0);
+      item.style.transform = `translateY(${dy}px)`;
+      const dc = centers[i0] + dy;
+      let t = 0; centers.forEach((c, j) => { if (j !== i0 && c < dc) t++; });
+      target = t;
+      items.forEach((x, j) => {
+        if (x === item) return;
+        const s = j < i0 && j >= target ? slot : j > i0 && j <= target ? -slot : 0;
+        x.style.transform = s ? `translateY(${s}px)` : "";
+      });
+      raf = requestAnimationFrame(frame);
+    };
+    const mv = ev => { lastY = ev.clientY; };
+    const end = () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", end); window.removeEventListener("pointercancel", end);
+      item.classList.remove("dragging");
+      items.forEach(x => { x.style.transition = "none"; x.style.transform = ""; });
+      if (target !== i0) { const ids = items.map(x => x.dataset.id); ids.splice(i0, 1); ids.splice(target, 0, item.dataset.id); onDone(ids); }
+    };
+    window.addEventListener("pointermove", mv); window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
+    raf = requestAnimationFrame(frame);
+  });
+}
+
+/* ---------- scan par appareil photo (lecture du texte, hors ligne) ---------- */
+let ocrWorker = null;
+const loadScript = src => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+async function getOcr() {
+  if (ocrWorker) return ocrWorker;
+  setBusy("Chargement du lecteur (la 1ʳᵉ fois, quelques secondes)…");
+  if (!window.Tesseract) await loadScript("ocr/tesseract.min.js");
+  const base = new URL("ocr/", location.href).href;
+  try {
+    ocrWorker = await Tesseract.createWorker("fra", 1, {
+      workerPath: base + "worker.min.js", corePath: base, langPath: base + "lang", gzip: false, workerBlobURL: false,
+      logger: m => { if (m.status === "recognizing text") setBusy("Lecture… " + Math.round(m.progress * 100) + " %"); }
+    });
+  } catch (e) { ocrWorker = null; throw e; }
+  return ocrWorker;
+}
+/* image -> canvas en niveaux de gris, contraste étiré (aide la lecture) */
+function frameToCanvas(src, w, h) {
+  const k = Math.min(1, 1800 / Math.max(w, h)), c = document.createElement("canvas");
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(src, 0, 0, c.width, c.height);
+  const d = x.getImageData(0, 0, c.width, c.height), p = d.data, hist = new Uint32Array(256);
+  for (let i = 0; i < p.length; i += 4) { const g = ((p[i] * 299 + p[i + 1] * 587 + p[i + 2] * 114) / 1000) | 0; p[i] = g; hist[g]++; }
+  const tot = c.width * c.height; let lo = 0, hi = 255, a = 0;
+  for (; lo < 255; lo++) { a += hist[lo]; if (a > tot * 0.02) break; }
+  a = 0; for (; hi > 0; hi--) { a += hist[hi]; if (a > tot * 0.02) break; }
+  const sc = hi > lo + 10 ? 255 / (hi - lo) : 1;
+  for (let i = 0; i < p.length; i += 4) { const g = Math.max(0, Math.min(255, (p[i] - lo) * sc)); p[i] = p[i + 1] = p[i + 2] = g; }
+  x.putImageData(d, 0, 0);
+  return c;
+}
+function openScanner(onShot) {
+  const ov = document.createElement("div"); ov.className = "scanner";
+  ov.innerHTML = `<video playsinline muted autoplay></video><div class="scanhint">Cadre l'adresse (étiquette, bordereau…), bien nette et éclairée</div><div class="scanbar"><button class="btn" data-s="close">Fermer</button><button class="shutter" data-s="shot" aria-label="Scanner"></button><label class="btn">📁 Photo<input type="file" accept="image/*" capture="environment" hidden></label></div>`;
+  document.body.appendChild(ov);
+  const v = $("video", ov), hint = $(".scanhint", ov); let stream = null;
+  const stop = () => { if (stream) stream.getTracks().forEach(t => t.stop()); ov.remove(); };
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+      .then(s => { stream = s; v.srcObject = s; return v.play(); })
+      .catch(() => { hint.textContent = "Caméra non autorisée : touche « Photo » pour prendre une photo."; });
+  } else hint.textContent = "Caméra indisponible : touche « Photo » pour prendre une photo.";
+  $('[data-s="close"]', ov).addEventListener("click", stop);
+  $('[data-s="shot"]', ov).addEventListener("click", () => {
+    if (!stream || !v.videoWidth) { toast("La caméra n'est pas prête"); return; }
+    const c = frameToCanvas(v, v.videoWidth, v.videoHeight); stop(); onShot(c);
+  });
+  $('input[type=file]', ov).addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const img = new Image(), url = URL.createObjectURL(f);
+    img.onload = () => { const c = frameToCanvas(img, img.naturalWidth, img.naturalHeight); URL.revokeObjectURL(url); stop(); onShot(c); };
+    img.onerror = () => { URL.revokeObjectURL(url); toast("Photo illisible"); };
+    img.src = url;
+  });
+}
+function miniSheet(title, body, onMount) {
+  const el = document.createElement("div"); el.className = "overlay"; el.style.zIndex = 75;
+  el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="shead"><h3>${esc(title)}</h3><button class="x" data-m="close" aria-label="Fermer">×</button></div><div>${body}</div></div>`;
+  el.addEventListener("click", e => { if (e.target === el || e.target.closest('[data-m="close"]')) el.remove(); });
+  document.body.appendChild(el); if (onMount) onMount(el); return el;
+}
+function applyScan(inp, query, note) {
+  inp.value = query; scanNote = note || "";
+  inp.dispatchEvent(new Event("input"));
+  window.scrollTo(0, 0);
+}
+async function scanFrom(canvas, inp) {
+  busy("Lecture de l'adresse…");
+  let text = "";
+  try { const w = await getOcr(); setBusy("Lecture…"); text = (await w.recognize(canvas)).data.text || ""; }
+  catch (e) { unbusy(); toast("Lecture impossible (internet est nécessaire la 1ʳᵉ fois)"); return; }
+  unbusy();
+  const found = Core.parseScan(text);
+  if (found.length === 1) { applyScan(inp, found[0].query, found[0].note); toast("Adresse lue : vérifie, puis touche le résultat"); return; }
+  const body = (found.length ? `<p class="hint">Plusieurs adresses lues. Touche celle à ajouter :</p><div class="suggbox">` + found.map((x, i) => `<button class="sg" data-i="${i}"><span class="ic">📷</span><span><b>${esc(x.query)}</b>${x.note ? `<small>${esc(x.note)}</small>` : ""}</span></button>`).join("") + `</div>` : `<p class="hint">Aucune adresse reconnue. Corrige le texte lu si besoin, puis cherche.</p>`)
+    + `<label>Texte lu (modifiable)<textarea id="scanraw" spellcheck="false">${esc(text.trim())}</textarea></label><button class="btn primary big" id="scansearch">Chercher ce texte</button>`;
+  miniSheet(found.length ? "Adresses lues" : "Texte lu", body, el => {
+    el.querySelectorAll(".sg[data-i]").forEach(b => b.addEventListener("click", () => { const x = found[+b.dataset.i]; el.remove(); applyScan(inp, x.query, x.note); }));
+    $("#scansearch", el).addEventListener("click", () => {
+      const raw = $("#scanraw", el).value, f2 = Core.parseScan(raw);
+      el.remove();
+      if (f2.length) applyScan(inp, f2[0].query, f2[0].note); else applyScan(inp, raw.replace(/\s+/g, " ").trim().slice(0, 150), "");
+    });
+  });
+}
+
 /* ---------- actions ---------- */
 const ACT = {
   tab: id => { S.tab = id; save(); render(); main.scrollTop = 0; },
@@ -659,6 +816,9 @@ const ACT = {
   newgroup: () => openGroupSheet(),
   editgroup: id => openGroupSheet(id),
   addhere: id => openSearchSheet(id),
+  scan: (id, b) => { const inp = b.closest(".searchrow").querySelector("input"); openScanner(c => scanFrom(c, inp)); },
+  ordauto: () => { S.keepOrder = false; save(); renderTour(); },
+  ordme: () => { S.keepOrder = true; save(); renderTour(); },
   startnow: () => { S.startAt = ""; save(); renderTour(); },
   start: startRun,
   done: id => { S.run.done[id] = Date.now(); save(); refreshRun(false); },

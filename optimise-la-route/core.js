@@ -174,7 +174,65 @@
     return best.order;
   }
 
-  var api = { toMin: toMin, fmt: fmt, hav: hav, fallbackMin: fallbackMin, evaluate: evaluate, optimize: optimize, _localSearch: localSearch, _nearest: nearest, _exact: exact, LATE: LATE };
+  /* ---------- lecture d'une photo : extraire adresse(s) et nom du texte lu ---------- */
+  var L = "A-Za-zÀ-ÿ";
+  var STREET = new RegExp("(?<![" + L + "])(rue|avenue|av\\.?|bd|boulevard|chemin|ch\\.|route|rte|impasse|imp\\.?|all[ée]e|place|pl\\.?|quai|cours|square|passage|chauss[ée]e|faubourg|rond[- ]point|za|zi|zac|parc|lotissement|r[ée]sidence|voie|sentier|esplanade|mail|villa|hameau|lieu[- ]?dit)(?![" + L + "])", "i");
+  var POSTAL = new RegExp("(?<!\\d)(\\d{2} ?\\d{3})(?!\\d)[ ,\\-]*([" + L + "][" + L + "'’\\- ]{1,40})?");
+  var WEAK = /^(parc|cours|mail|villa|voie|square|passage|esplanade|sentier|hameau|r[ée]sidence|lotissement|za|zi|zac|pl\.?|ch\.|imp\.?)$/i;
+  var NONAME = /(t[ée]l|fax|r[ée]f|colis|poids|www|@|exp[ée]diteur|destinataire|livraison|adresse|contact|bon|page|date|kg)/i;
+
+  function cleanLine(l) { return l.replace(/[|_~\\\[\]{}<>«»=*#]+/g, " ").replace(/\s+/g, " ").trim(); }
+  /* mot de rue trouvé ? (« Pharmacie du Parc » n'est pas une adresse : les mots ambigus exigent un numéro avant) */
+  function streetMatch(l) {
+    var m = STREET.exec(l);
+    if (!m) return null;
+    if (WEAK.test(m[1]) && !/\d/.test(l.slice(0, m.index))) return null;
+    return m;
+  }
+  function looksLikeName(l) {
+    if (!l || l.length < 3 || l.length > 40) return false;
+    if (streetMatch(l) || POSTAL.test(l) || NONAME.test(l)) return false;
+    if ((l.match(/\d/g) || []).length > 2) return false;
+    return new RegExp("[" + L + "]{3}").test(l);
+  }
+  function parseScan(text) {
+    var lines = String(text || "").split(/\r?\n/).map(cleanLine).filter(function (l) { return l.length > 2; });
+    var out = [], seen = {};
+    function push(query, note) {
+      query = query.replace(/\s+/g, " ").replace(/^[\s:;,.\-]+|[\s:;,.\-]+$/g, "");
+      var k = query.toLowerCase();
+      if (query.length < 6 || seen[k]) return;
+      seen[k] = 1; out.push({ query: query, note: note || "" });
+    }
+    function noteBefore(i) {
+      for (var j = i - 1; j >= Math.max(0, i - 2); j--) if (looksLikeName(lines[j])) return lines[j];
+      return "";
+    }
+    for (var i = 0; i < lines.length && out.length < 5; i++) {
+      if (!streetMatch(lines[i])) continue;
+      var street = lines[i].replace(/^.*?(adresse|adr\.?)\s*:?\s*/i, ""), postal = "", city = "";
+      var pm = POSTAL.exec(street);
+      if (pm && pm.index > 0) { street = street.slice(0, pm.index); postal = pm[1].replace(/ /g, ""); city = (pm[2] || "").trim(); }
+      else {
+        for (var j = i + 1; j <= Math.min(lines.length - 1, i + 2); j++) {
+          var q = POSTAL.exec(lines[j]);
+          if (q && q.index <= 2) { postal = q[1].replace(/ /g, ""); city = (q[2] || "").trim(); break; }
+        }
+      }
+      street = street.replace(/\b0[1-9]([ .]?\d{2}){4}\b/g, "").trim(); /* numéro de téléphone collé à la ligne */
+      if (!/[A-Za-zÀ-ÿ]{3}/.test(street)) continue;
+      push(street + (postal ? " " + postal : "") + (city ? " " + city : ""), noteBefore(i));
+    }
+    if (!out.length) {
+      for (var k2 = 0; k2 < lines.length && out.length < 3; k2++) {
+        var p2 = POSTAL.exec(lines[k2]);
+        if (p2 && k2 > 0 && !NONAME.test(lines[k2 - 1]) && /[A-Za-zÀ-ÿ]{3}/.test(lines[k2 - 1])) push(lines[k2 - 1] + " " + lines[k2], "");
+      }
+    }
+    return out;
+  }
+
+  var api = { parseScan: parseScan, toMin: toMin, fmt: fmt, hav: hav, fallbackMin: fallbackMin, evaluate: evaluate, optimize: optimize, _localSearch: localSearch, _nearest: nearest, _exact: exact, LATE: LATE };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.Core = api;
 })(typeof self !== "undefined" ? self : this);
