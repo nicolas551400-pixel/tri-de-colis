@@ -637,6 +637,7 @@ function openGroupSheet(id) {
     });
   });
 }
+const APP_VERSION = "17 déc. 2026 · n°10";
 function openSettings() {
   const st = S.settings;
   sheet("Réglages", `<label>Durée sur place par adresse (minutes)<input type="number" id="sv" inputmode="numeric" min="0" max="120" value="${+st.service}"></label>
@@ -649,6 +650,8 @@ function openSettings() {
   <h2>Sauvegarde</h2><p class="hint">Copie ce texte pour garder tes adresses (ou les passer sur un autre téléphone), puis colle-le ici pour les restaurer.</p>
   <textarea id="bk" spellcheck="false"></textarea>
   <div class="bar"><button class="btn" id="bcopy">Copier</button><button class="btn" id="brest">Restaurer</button></div>
+  <h2>Application</h2><p class="hint">Version ${APP_VERSION}. Si une nouveauté n'apparaît pas, touche ce bouton : tes adresses sont gardées.</p>
+  <button class="btn big" id="bupd">Forcer la mise à jour</button>
   <button class="btn danger big" id="bclear">Tout effacer</button>`, el => {
     $("#bk", el).value = JSON.stringify({ groups: S.groups, addresses: S.addresses, settings: S.settings });
     $("#ssave", el).addEventListener("click", () => {
@@ -666,6 +669,11 @@ function openSettings() {
         S = Object.assign(def(), { groups: j.groups, addresses: j.addresses, settings: Object.assign(def().settings, j.settings || {}) });
         save(); closeSheet(); render(); toast("Sauvegarde restaurée");
       } catch (e) { toast("Texte de sauvegarde invalide"); }
+    });
+    $("#bupd", el).addEventListener("click", async () => {
+      busy("Mise à jour…");
+      try { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } catch (e) {}
+      location.reload();
     });
     $("#bclear", el).addEventListener("click", () => { if (!confirm("Tout effacer (secteurs, adresses, tournée) ?")) return; S = def(); save(); closeSheet(); render(); });
   });
@@ -841,6 +849,15 @@ if (!S.addresses.length && !S.groups.length) {
     } catch (e) {}
   });
 }
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  /* nouvelle version prête : l'appli se recharge toute seule (sauf si une fenêtre est ouverte) */
+  const had = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!had || reloaded) return;
+    if ($("#sheetRoot").children.length || $(".scanner") || $(".dragging")) { toast("Mise à jour prête : ferme et rouvre l'appli"); return; }
+    reloaded = true; location.reload();
+  });
+  navigator.serviceWorker.register("sw.js").then(r => r.update()).catch(() => {});
+}
 </script>
 </body></html>

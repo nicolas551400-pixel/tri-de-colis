@@ -1,4 +1,4 @@
-const C="optimise-route-9";
+const C="optimise-route-10";
 const F=["./","index.html","core.js","leaflet.js","leaflet.css","manifest.webmanifest","icon-180.png","icon-512.png"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(u=>new Request(u,{cache:"reload"})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith("optimise-route-")&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
